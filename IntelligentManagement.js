@@ -71,7 +71,7 @@ export function ClientWaitlist({userId,onBook}){
 }
 export function ClientReview({appointmentId}){
  const [open,setOpen]=useState(false),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
- const [existing,setExisting]=useState(null),[rating,setRating]=useState(5),[comment,setComment]=useState(''),[error,setError]=useState(''),[message,setMessage]=useState(''),[confirm,setConfirm]=useState(false);
+ const [existing,setExisting]=useState(null),[rating,setRating]=useState(0),[comment,setComment]=useState(''),[error,setError]=useState(''),[message,setMessage]=useState(''),[confirm,setConfirm]=useState(false);
  const lock=useRef(false);
  const load=useCallback(async()=>{
    setLoading(true);setError('');
@@ -89,7 +89,7 @@ export function ClientReview({appointmentId}){
  async function remove(){
    if(!confirm){setConfirm(true);return;}
    if(lock.current)return;lock.current=true;setBusy(true);setError('');
-   try{const {data,error:e}=await supabase.from('appointment_reviews').delete().eq('appointment_id',appointmentId).select('appointment_id').maybeSingle();if(e||!data)throw e||Error();setExisting(null);setRating(5);setComment('');setConfirm(false);setMessage('Avaliação removida.');}
+   try{const {data,error:e}=await supabase.from('appointment_reviews').delete().eq('appointment_id',appointmentId).select('appointment_id').maybeSingle();if(e||!data)throw e||Error();setExisting(null);setRating(0);setComment('');setConfirm(false);setMessage('Avaliação removida.');}
    catch{setError('Não foi possível remover a avaliação.');}finally{lock.current=false;setBusy(false);}
  }
  return <View style={{gap:8,marginTop:12}}>
@@ -99,7 +99,7 @@ export function ClientReview({appointmentId}){
      <Text style={s.muted}>Sua nota e comentário serão vistos apenas por você e pelo estúdio.</Text>
      <View style={s.stars}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} accessibilityRole="button" accessibilityLabel={n+' estrela(s)'} accessibilityState={{selected:rating===n}} disabled={!!existing||busy} onPress={()=>setRating(n)} style={{minWidth:42,minHeight:44,alignItems:'center',justifyContent:'center'}}><Ionicons name={n<=rating?'star':'star-outline'} color={C.mocha} size={25}/></TouchableOpacity>)}</View>
      {existing?<Text style={s.muted}>{existing.comment||'Sem comentário.'}</Text>:<TextInput accessibilityLabel="Comentário da avaliação" placeholder="Conte como foi (opcional)" multiline maxLength={500} editable={!busy} value={comment} onChangeText={setComment} style={s.input}/>}
-     {existing?<Button label={confirm?'Confirmar exclusão da avaliação':'Excluir minha avaliação'} disabled={busy} onPress={remove}/>:<Button label="Enviar avaliação" primary disabled={busy||!!error} onPress={save}/>}
+     {existing?<Button label={confirm?'Confirmar exclusão da avaliação':'Excluir minha avaliação'} disabled={busy} onPress={remove}/>:<Button label="Enviar avaliação" primary disabled={busy||!!error||rating<1} onPress={save}/>}
      {!!error&&<Button label="Atualizar avaliação" onPress={load} disabled={busy}/>}
      <Notice {...{error,message}}/>
    </View>)}
