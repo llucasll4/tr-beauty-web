@@ -352,7 +352,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
             onRequireAuth={serviceId => onRequestAuth('Booking',serviceId)}
           />
         ))}
-        {currentScreen === 'Portfolio' && <PortfolioScreen services={activeServices} userId={user?.id}
+        {currentScreen === 'Portfolio' && <PortfolioScreen services={activeServices} userId={user?.id} onRequireAuth={()=>onRequestAuth('Portfolio')}
           onBook={serviceId => {
             if (!user && serviceId) { onRequestAuth('Booking', serviceId); return; }
             setSelectedServiceId(serviceId || activeServices[0]?.id || null);
