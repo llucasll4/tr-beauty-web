@@ -118,3 +118,5 @@ jobs:
           # Social portfolio uses a fresh disposable database and fake users.
           createdb tr_portfolio_tests
           psql -d tr_portfolio_tests -v ON_ERROR_STOP=1 -f tests/db/portfolio-social-regression.sql
+          createdb tr_management_tests
+          psql -d tr_management_tests -v ON_ERROR_STOP=1 -f tests/db/intelligent-management-regression.sql
