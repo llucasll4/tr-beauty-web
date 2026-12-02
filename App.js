@@ -243,12 +243,13 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       if (isAdmin) await loadAppointments();
       return true;
     } catch (err) {
-      setBookingError(err.code === '23P01' || /horário (indisponível|acabou de ser reservado)/i.test(err.message || '')
+      const leadExpired=/45 minutos de antecedência/i.test(err.message||'');
+      setBookingError(leadExpired ? 'Horário indisponível: agende com pelo menos 45 minutos de antecedência. Escolha outro horário.' : err.code === '23P01' || /horário (indisponível|acabou de ser reservado)/i.test(err.message || '')
         ? 'Esse horário acabou de ficar indisponível. Escolha outro para continuar.'
         : 'Não conseguimos confirmar o envio. Confira suas reservas antes de tentar novamente.');
       // Outro atendimento pode ter preenchido a lacuna desde a seleção.
       // Reconsulta a disponibilidade sem apagar a mensagem mostrada à cliente.
-      if (err.code === '23P01' ||
+      if (leadExpired || err.code === '23P01' ||
           /horário (indisponível|acabou de ser reservado)/i.test(err.message || '')) {
         setSelectedTime(null);
         supabase.rpc('available_slots', { p_service_id: selectedServiceId, p_date: selectedDate })
