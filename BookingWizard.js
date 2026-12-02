@@ -6,6 +6,7 @@ import {
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 import { palette } from './theme/tokens';
+import {WaitlistJoin} from './IntelligentManagement';
 
 // Mesma linguagem de composição das quatro telas de referência,
 // usando a paleta creme, nude e café da TR Beauty Concept.
@@ -309,7 +310,7 @@ export default function BookingWizard({
         <Text style={s.section}>Horário</Text>
         {slotsLoading&&<ActivityIndicator color={C.mocha} style={{marginVertical:14}}/>}
         {!slotsLoading&&slots.length===0&&!error&&
-          <Text style={s.muted}>Não há horários disponíveis nesta data. Escolha outro dia.</Text>}
+          <View><Text style={s.muted}>Não há horários disponíveis nesta data. Escolha outro dia.</Text>{!!user&&!!selectedDate&&!!service&&<WaitlistJoin key={service.id+'-'+selectedDate} serviceId={service.id} date={selectedDate}/>}</View>}
         <View style={s.timeGrid}>
           {slots.map(item=>{
             const chosen=selectedTime===item.starts_at;
