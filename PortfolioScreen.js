@@ -513,8 +513,12 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
           if(e)throw e;
         }
         if(Platform.OS==='web')try{window.localStorage.removeItem(savedKey(userId));}catch{}
-        const {data,error:e}=await supabase.from('portfolio_reactions').select('photo_id,kind').eq('user_id',userId).in('photo_id',photos.map(p=>p.id));
-        if(e)throw e;
+        const data=[];
+        for(let offset=0;offset<photos.length;offset+=50){
+          const {data:batch,error:e}=await supabase.from('portfolio_reactions').select('photo_id,kind').eq('user_id',userId).in('photo_id',photos.slice(offset,offset+50).map(p=>p.id));
+          if(e)throw e;
+          data.push(...(batch||[]));
+        }
         if(active){setSaved((data||[]).filter(r=>r.kind==='save').map(r=>r.photo_id));setLiked((data||[]).filter(r=>r.kind==='like').map(r=>r.photo_id));setReactionReady(true);}
       }catch{if(active)setFeedback('Não foi possível sincronizar seus favoritos e curtidas. Atualize o portfólio para tentar novamente.');}
     }
