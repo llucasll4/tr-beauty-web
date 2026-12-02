@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Image, Platform, ScrollView, StyleSheet, Text,
+  ActivityIndicator, Image, Modal, Platform, ScrollView, Share, StyleSheet, Text,
   TextInput, TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ const getUrl = (path) => supabase.storage.from(BUCKET).getPublicUrl(path).data.p
 const fileExt = (type) => type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
 const blank = () => ({ title: '', caption: '', service_id: '' });
 
-export default function PortfolioScreen({ adminMode = false, services = [] }) {
+export default function PortfolioScreen({ adminMode = false, services = [], onBook, userId }) {
   const { width } = useWindowDimensions();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -264,6 +264,9 @@ export default function PortfolioScreen({ adminMode = false, services = [] }) {
     }
   }
 
+  if (!adminMode) return <SocialPortfolio photos={photos} loading={loading} error={error}
+    refresh={load} services={serviceOptions} onBook={onBook} userId={userId}/>;
+
   const content = (
     <View style={[s.content, adminMode && s.adminContent]}>
       <View style={s.heading}>
@@ -434,6 +437,186 @@ export default function PortfolioScreen({ adminMode = false, services = [] }) {
   return <ScrollView style={{ flex: 1, backgroundColor: C.bg }}
     contentContainerStyle={{ flexGrow: 1 }}>{content}</ScrollView>;
 }
+
+const savedKey = userId => 'trbeauty:portfolio:saved:' + (userId || 'guest');
+function readSaved(userId) {
+  try {
+    if (Platform.OS !== 'web') return [];
+    const value = JSON.parse(window.localStorage.getItem(savedKey(userId)) || '[]');
+    return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [];
+  } catch { return []; }
+}
+const normalize = value => (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function initialPost() {
+  try { return Platform.OS === 'web' ? new URLSearchParams(window.location.search).get('inspiration') : null; }
+  catch { return null; }
+}
+function PostImage({photo, style, resizeMode = 'cover'}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [photo.image_path]);
+  return failed || !photo.image_path
+    ? <View style={[style, social.placeholder]}><Ionicons name="image-outline" color={C.mocha} size={30}/><Text style={social.muted}>Foto indisponível</Text></View>
+    : <Image source={{uri:getUrl(photo.image_path)}} style={style} resizeMode={resizeMode}
+        onError={() => setFailed(true)} accessibilityLabel={photo.title || 'Trabalho de unhas'}/>;
+}
+function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId}) {
+  const {width} = useWindowDimensions();
+  const [mode,setMode] = useState('feed');
+  const [filter,setFilter] = useState('all');
+  const [search,setSearch] = useState('');
+  const [saved,setSaved] = useState(() => readSaved(userId));
+  const [selected,setSelected] = useState(null);
+  const [requested,setRequested] = useState(initialPost);
+  const [feedback,setFeedback] = useState('');
+  const [limit,setLimit] = useState(12);
+  const nameOf = id => services.find(s => s.id === id)?.name || 'Nail design';
+  const ordered = useMemo(() => [...photos].sort((a,b) =>
+    (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)), [photos]);
+  const categories = useMemo(() => services.filter(s => photos.some(p => p.service_id === s.id)), [services,photos]);
+  const visible = ordered.filter(p => (filter === 'all' || p.service_id === filter) &&
+    (mode !== 'saved' || saved.includes(p.id)) &&
+    normalize([p.title,p.caption,nameOf(p.service_id)].join(' ')).includes(normalize(search.trim())));
+  useEffect(() => { setLimit(12); }, [mode,filter,search]);
+  useEffect(() => {
+    if (!requested || loading || error) return;
+    const post = photos.find(p => String(p.id) === requested);
+    if (post) setSelected(post);
+    else setFeedback('Essa inspiração não está disponível. Explore outros trabalhos do studio.');
+    setRequested(null);
+  }, [requested,loading,error,photos]);
+  function toggleSaved(id) {
+    const next = saved.includes(id) ? saved.filter(x => x !== id) : [...saved,id];
+    setSaved(next);
+    try { if (Platform.OS === 'web') window.localStorage.setItem(savedKey(userId),JSON.stringify(next)); }
+    catch { setFeedback('Favorito salvo apenas durante esta visita.'); }
+  }
+  async function sharePost(photo) {
+    setFeedback('');
+    const url = 'https://trbeautyconcept.com.br/?inspiration=' + encodeURIComponent(photo.id);
+    try {
+      if (Platform.OS === 'web' && typeof navigator.share === 'function') {
+        await navigator.share({title:photo.title || 'TR Beauty Concept',url});
+      } else if (Platform.OS === 'web' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setFeedback('Link da inspiração copiado!');
+      } else if (Platform.OS !== 'web') {
+        await Share.share({message:url});
+      } else {
+        setFeedback('Compartilhe este link: ' + url);
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') setFeedback('Compartilhe este link: ' + url);
+    }
+  }
+  function book(photo) {
+    setSelected(null);
+    onBook?.(services.some(s => s.id === photo.service_id) ? photo.service_id : null);
+  }
+  const action = (photo, icon, label, handler, active = false) =>
+    <TouchableOpacity onPress={handler} accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={icon.includes('heart') ? {selected:active} : undefined} style={social.action}>
+      <Ionicons name={icon} size={23} color={active ? '#A64C59' : C.ink}/>
+    </TouchableOpacity>;
+  const postBody = photo => <>
+    <View style={social.actions}>
+      {action(photo,saved.includes(photo.id)?'heart':'heart-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleSaved(photo.id),saved.includes(photo.id))}
+      {action(photo,'share-social-outline','Compartilhar inspiração',()=>sharePost(photo))}
+      <View style={{flex:1}}/>
+      {!!onBook && <TouchableOpacity accessibilityRole="button" style={social.book} onPress={()=>book(photo)}>
+        <Ionicons name="calendar-outline" size={16} color={C.white}/><Text style={social.bookText}>Agendar</Text>
+      </TouchableOpacity>}
+    </View>
+    <Text style={social.postTitle}>{photo.title}</Text>
+    {!!photo.caption && <Text style={social.caption}>{photo.caption}</Text>}
+    <Text style={social.tag}>{nameOf(photo.service_id)}</Text>
+  </>;
+  return <ScrollView style={{flex:1,backgroundColor:C.bg}} contentContainerStyle={social.content}>
+    <View style={social.hero}>
+      <Text style={social.kicker}>TR BEAUTY CONCEPT  /  NAIL DESIGN</Text>
+      <Text style={social.heading}>Seu próximo look começa aqui.</Text>
+      <Text style={social.caption}>Explore trabalhos do studio, salve suas inspirações e escolha o estilo do seu próximo atendimento.</Text>
+    </View>
+    <View style={social.search}>
+      <Ionicons name="search-outline" size={21} color={C.mocha}/>
+      <TextInput value={search} onChangeText={setSearch} placeholder="Buscar cor, estilo ou serviço"
+        placeholderTextColor={C.muted} accessibilityLabel="Buscar inspirações" style={social.searchInput}/>
+      {!!search && <TouchableOpacity onPress={()=>setSearch('')} accessibilityRole="button" accessibilityLabel="Limpar busca"><Ionicons name="close-circle" size={21} color={C.mocha}/></TouchableOpacity>}
+    </View>
+    <View style={social.tabs}>
+      {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','heart-outline','Favoritos']].map(([key,icon,label])=>
+        <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
+          <Ionicons name={icon} size={19} color={mode===key?C.ink:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.ink}]}>{label}</Text>
+        </TouchableOpacity>)}
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={social.filters}>
+      {[{id:'all',name:'Todos'},...categories].map(item=>
+        <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityState={{selected:filter===item.id}}
+          style={[s.chip,filter===item.id&&s.chipActive]} onPress={()=>setFilter(item.id)}>
+          <Text style={[s.chipText,filter===item.id&&s.chipTextActive]}>{item.name}</Text>
+        </TouchableOpacity>)}
+    </ScrollView>
+    {mode==='saved' && <Text style={social.muted}>Seus favoritos ficam salvos neste navegador.</Text>}
+    {!!feedback && <Text accessibilityLiveRegion="polite" selectable style={social.feedback}>{feedback}</Text>}
+    {loading ? <ActivityIndicator color={C.mocha} style={{marginVertical:36}}/> :
+      error ? <View style={s.empty}><Text style={s.emptyDetail}>{error}</Text><TouchableOpacity style={social.retry} onPress={refresh}><Text style={s.outlineText}>Tentar novamente</Text></TouchableOpacity></View> :
+      visible.length===0 ? <View style={s.empty}><Ionicons name={mode==='saved'?'heart-outline':'images-outline'} size={42} color={C.mocha}/>
+        <Text style={s.emptyTitle}>{mode==='saved'?'Suas inspirações favoritas':photos.length?'Nenhum resultado':'Novas inspirações em breve'}</Text>
+        <Text style={s.emptyDetail}>{mode==='saved'?'Toque no coração dos trabalhos que você mais gostar.':photos.length?'Experimente outra busca ou categoria.':'Conheça os serviços e agende seu próximo momento de autocuidado.'}</Text>
+        {!photos.length&&!!onBook&&<TouchableOpacity onPress={()=>onBook(null)} style={social.retry}><Text style={s.outlineText}>Ver serviços e horários</Text></TouchableOpacity>}
+      </View> : <View style={mode==='feed'?social.feed:social.gallery}>
+        {visible.slice(0,limit).map(photo=>mode==='feed'?
+          <View key={photo.id} style={social.post}>
+            <View style={social.postHeader}><View style={social.avatar}><Text style={social.monogram}>TR</Text></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
+            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ampliar '+photo.title}><PostImage photo={photo} style={social.feedImage}/></TouchableOpacity>
+            <View style={social.postBody}>{postBody(photo)}</View>
+          </View>:
+          <View key={photo.id} style={[social.tile,{width:width>=740?'31.8%':'48%'}]}>
+            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ver '+photo.title}><PostImage photo={photo} style={social.tileImage}/></TouchableOpacity>
+            <View style={social.tileFooter}><Text numberOfLines={2} style={[social.studio,{flex:1}]}>{photo.title}</Text>{action(photo,saved.includes(photo.id)?'heart':'heart-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleSaved(photo.id),saved.includes(photo.id))}</View>
+          </View>)}
+      </View>}
+    {!loading&&!error&&visible.length>limit&&<TouchableOpacity style={social.more} onPress={()=>setLimit(n=>n+12)}><Text style={s.outlineText}>Ver mais inspirações</Text></TouchableOpacity>}
+    <Modal visible={!!selected} animationType="fade" onRequestClose={()=>setSelected(null)} transparent>
+      <View style={social.backdrop}><View style={social.modal}>
+        <View style={social.modalHeader}><Text style={social.studio}>Inspiração TR Beauty</Text><TouchableOpacity onPress={()=>setSelected(null)} accessibilityRole="button" accessibilityLabel="Fechar inspiração" style={social.action}><Ionicons name="close" size={25} color={C.ink}/></TouchableOpacity></View>
+        {!!selected&&<ScrollView><PostImage photo={selected} style={social.detailImage} resizeMode="contain"/><View style={social.postBody}>{postBody(selected)}{!!feedback&&<Text selectable style={social.feedback}>{feedback}</Text>}</View></ScrollView>}
+      </View></View>
+    </Modal>
+  </ScrollView>;
+}
+const social = StyleSheet.create({
+  content:{width:'100%',maxWidth:920,alignSelf:'center',paddingHorizontal:16,paddingTop:22,paddingBottom:36},
+  hero:{padding:22,backgroundColor:'#EEE4DA',borderRadius:20,marginBottom:16,gap:10},
+  kicker:{fontSize:10,fontWeight:'700',letterSpacing:1.5,color:C.mocha},
+  heading:{fontSize:28,fontWeight:'700',color:'#402816',lineHeight:34},
+  caption:{fontSize:14,lineHeight:21,color:C.muted},
+  search:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.white,borderColor:C.border,borderWidth:1,borderRadius:13,paddingHorizontal:13,marginBottom:14},
+  searchInput:{flex:1,minWidth:0,paddingVertical:13,color:C.ink,fontSize:14},
+  tabs:{flexDirection:'row',borderBottomColor:C.border,borderBottomWidth:1,marginBottom:12},
+  tab:{flex:1,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6,paddingVertical:13,borderBottomWidth:2,borderBottomColor:'transparent'},
+  tabActive:{borderBottomColor:C.mocha},tabText:{fontSize:12,fontWeight:'700',color:C.mocha},
+  filters:{gap:8,paddingBottom:15,alignItems:'center'},
+  muted:{fontSize:12,lineHeight:18,color:C.muted},
+  feed:{alignItems:'center',gap:18},post:{width:'100%',maxWidth:560,backgroundColor:C.white,borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:C.border},
+  postHeader:{flexDirection:'row',alignItems:'center',gap:10,padding:12},
+  avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#E7D8CA',alignItems:'center',justifyContent:'center'},
+  monogram:{fontSize:15,fontWeight:'700',color:'#402816',letterSpacing:1},
+  studio:{fontSize:13,fontWeight:'700',color:C.ink},feedImage:{width:'100%',aspectRatio:0.92,backgroundColor:C.soft},
+  postBody:{padding:14,gap:8},actions:{flexDirection:'row',alignItems:'center',gap:5},
+  action:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},
+  book:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#402816',paddingHorizontal:13,paddingVertical:11,borderRadius:12},
+  bookText:{fontWeight:'700',fontSize:12,color:C.white},postTitle:{fontSize:16,fontWeight:'700',color:C.ink},
+  tag:{color:C.mocha,fontSize:12,fontWeight:'600'},gallery:{flexDirection:'row',flexWrap:'wrap',gap:10,justifyContent:'flex-start'},
+  tile:{borderWidth:1,borderColor:C.border,borderRadius:14,overflow:'hidden',backgroundColor:C.white},
+  tileImage:{width:'100%',aspectRatio:1,backgroundColor:C.soft},tileFooter:{flexDirection:'row',alignItems:'center',paddingLeft:10},
+  placeholder:{alignItems:'center',justifyContent:'center',gap:8},feedback:{fontSize:13,lineHeight:19,color:C.mocha,marginVertical:8},
+  retry:{padding:13,borderWidth:1,borderColor:C.border,borderRadius:12,marginTop:15},
+  more:{alignSelf:'center',padding:14,marginTop:18,borderWidth:1,borderColor:C.border,borderRadius:12},
+  backdrop:{flex:1,backgroundColor:'rgba(34,24,19,0.7)',justifyContent:'center',alignItems:'center',padding:14},
+  modal:{width:'100%',maxWidth:550,maxHeight:'92%',borderRadius:18,overflow:'hidden',backgroundColor:C.white},
+  modalHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingLeft:16,paddingRight:8},
+  detailImage:{width:'100%',aspectRatio:1,backgroundColor:C.soft},
+});
 
 const s = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 65, width: '100%', maxWidth: 1040, alignSelf: 'center' },
