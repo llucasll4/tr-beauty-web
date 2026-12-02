@@ -5,8 +5,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const root = path.resolve(__dirname, '..', 'dist');
 const domain = 'https://trbeautyconcept.com.br';
-const title = 'TR Beauty Concept | Nail Design e Agendamento';
-const description = 'Conheça os trabalhos do TR Beauty Concept, explore inspirações de unhas e agende seu atendimento online.';
+const title = 'TR Beauty Concept | Nail Design em Diadema';
+const description = 'Nail design em Diadema, SP. Conheça os trabalhos do TR Beauty Concept, inspire-se e agende seu atendimento online.';
 const theme = '#FDFBF7';
 
 function chunk(type, data) {
@@ -88,7 +88,8 @@ const tags=[
   '<link rel="icon" type="image/png" sizes="192x192" href="/tr-icon-192.png">',
   '<link rel="apple-touch-icon" href="/tr-icon-192.png">',
   '<meta name="apple-mobile-web-app-capable" content="yes">',
-  '<meta name="apple-mobile-web-app-title" content="TR Beauty">'
+  '<meta name="apple-mobile-web-app-title" content="TR Beauty">',
+  '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'NailSalon',name:'TR Beauty Concept',url:domain+'/',image:domain+'/social-cover.png',telephone:'+55 11 94690-1167',address:{'@type':'PostalAddress',streetAddress:'Rua Santa Cruz, 537',addressLocality:'Diadema',addressRegion:'SP',addressCountry:'BR'},sameAs:['https://www.instagram.com/__thalitanaildesign/']})+'</script>'
 ].join('\n');
 html=html.replace(/<\/head>/i,tags+'\n</head>');
 write('index.html',html);
