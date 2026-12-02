@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Image, Modal, Platform, ScrollView, Share, StyleSheet, Text,
   TextInput, TouchableOpacity, View, useWindowDimensions,
@@ -17,9 +17,10 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const inputType = 'image/jpeg,image/png,image/webp';
 const getUrl = (path) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 const fileExt = (type) => type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+const pathsOf = photo => [photo.image_path, ...(Array.isArray(photo.extra_image_paths) ? photo.extra_image_paths : [])].filter(Boolean);
 const blank = () => ({ title: '', caption: '', service_id: '' });
 
-export default function PortfolioScreen({ adminMode = false, services = [], onBook, userId }) {
+export default function PortfolioScreen({ adminMode = false, services = [], onBook, userId, onRequireAuth }) {
   const { width } = useWindowDimensions();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +31,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
   const [editing, setEditing] = useState(null);
   const [formVisible, setFormVisible] = useState(false);
   const [form, setForm] = useState(blank());
-  const [chosenFile, setChosenFile] = useState(null);
+  const [chosenFiles, setChosenFiles] = useState([]);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
@@ -39,7 +40,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
     setError('');
     const { data, error: queryError } = await supabase
       .from('portfolio_photos')
-      .select('id,title,caption,image_path,service_id,sort_order,created_at')
+      .select('id,title,caption,image_path,extra_image_paths,like_count,service_id,sort_order,created_at')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
       .limit(250);
@@ -79,7 +80,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
   const resetForm = () => {
     setEditing(null);
     setForm(blank());
-    setChosenFile(null);
+    setChosenFiles([]);
     setFileInputKey(k => k + 1);
     setFormVisible(false);
   };
@@ -99,7 +100,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
       caption: photo.caption || '',
       service_id: photo.service_id || '',
     });
-    setChosenFile(null);
+    setChosenFiles([]);
     setFileInputKey(k => k + 1);
     setFormVisible(true);
     setConfirmDeleteId(null);
@@ -108,20 +109,15 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
   };
 
   const selectFile = (event) => {
-    const file = event?.target?.files?.[0];
-    if (!file) return;
-    if (!TYPES.includes(file.type)) {
-      setError('Escolha uma imagem JPG, PNG ou WEBP.');
-      setChosenFile(null);
-      return;
-    }
-    if (file.size > MAX_FILE_BYTES || file.size <= 0) {
-      setError('Cada foto deve ter entre 1 byte e 5 MB.');
-      setChosenFile(null);
+    const files = Array.from(event?.target?.files || []);
+    if (!files.length) return;
+    if (files.length > 6 || files.some(file=>!TYPES.includes(file.type)||file.size>MAX_FILE_BYTES||file.size<=0)) {
+      setError('Selecione até 6 fotos JPG, PNG ou WEBP, de até 5 MB cada.');
+      setChosenFiles([]);
       return;
     }
     setError('');
-    setChosenFile(file);
+    setChosenFiles(files);
   };
 
   async function save() {
@@ -132,14 +128,14 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
       setError('Informe um título de até 100 caracteres e uma descrição de até 500.');
       return;
     }
-    if (!editing && !chosenFile) {
+    if (!editing && !chosenFiles.length) {
       setError('Selecione uma imagem antes de publicar.');
       return;
     }
     setBusy(true);
     setError('');
     setNotice('');
-    let uploadedPath = null;
+    const uploadedPaths = [];
     let saved = false;
     try {
       const payload = {
@@ -147,21 +143,17 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
         caption: caption || null,
         service_id: form.service_id || null,
       };
-      if (chosenFile) {
-        if (!TYPES.includes(chosenFile.type) || chosenFile.size > MAX_FILE_BYTES) {
-          throw new Error('A imagem selecionada não é válida.');
+      if (chosenFiles.length) {
+        for (const file of chosenFiles) {
+          if (!TYPES.includes(file.type) || file.size > MAX_FILE_BYTES || file.size <= 0) throw new Error('A imagem selecionada não é válida.');
+          const path = 'works/' + Date.now() + '-' + Math.random().toString(36).slice(2, 14) + '.' + fileExt(file.type);
+          const { error: uploadError } = await supabase.storage.from(BUCKET)
+            .upload(path, file, {contentType:file.type,upsert:false,cacheControl:'3600'});
+          if (uploadError) throw uploadError;
+          uploadedPaths.push(path);
         }
-        const path = 'works/' + Date.now() + '-' + Math.random().toString(36).slice(2, 14) +
-          '.' + fileExt(chosenFile.type);
-        const { error: uploadError } = await supabase.storage.from(BUCKET)
-          .upload(path, chosenFile, {
-            contentType: chosenFile.type,
-            upsert: false,
-            cacheControl: '3600',
-          });
-        if (uploadError) throw uploadError;
-        uploadedPath = path;
-        payload.image_path = path;
+        payload.image_path = uploadedPaths[0];
+        payload.extra_image_paths = uploadedPaths.slice(1);
       }
 
       if (editing) {
@@ -178,9 +170,9 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
       saved = true;
 
       let oldFileCleanupError = false;
-      if (uploadedPath && editing && editing.image_path !== uploadedPath) {
+      if (uploadedPaths.length && editing) {
         const { error: oldFileError } = await supabase.storage.from(BUCKET)
-          .remove([editing.image_path]);
+          .remove(pathsOf(editing));
         oldFileCleanupError = !!oldFileError;
       }
       setNotice(oldFileCleanupError
@@ -189,8 +181,8 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
       resetForm();
       await load();
     } catch (e) {
-      if (uploadedPath && !saved) {
-        await supabase.storage.from(BUCKET).remove([uploadedPath]);
+      if (uploadedPaths.length && !saved) {
+        await supabase.storage.from(BUCKET).remove(uploadedPaths);
       }
       setError('Não foi possível salvar: ' + (e?.message || 'erro desconhecido'));
     } finally {
@@ -213,7 +205,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
       if (dbError) throw dbError;
       if (!data) throw new Error('A foto já não está no portfólio. Atualize a galeria.');
       const { error: fileError } = await supabase.storage.from(BUCKET)
-        .remove([photo.image_path]);
+        .remove(pathsOf(photo));
       setNotice(fileError
         ? 'Foto excluída da galeria, mas o arquivo não pôde ser removido do armazenamento.'
         : 'Trabalho excluído do portfólio.');
@@ -264,8 +256,8 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
     }
   }
 
-  if (!adminMode) return <SocialPortfolio photos={photos} loading={loading} error={error}
-    refresh={load} services={serviceOptions} onBook={onBook} userId={userId}/>;
+  if (!adminMode) return <SocialPortfolio key={userId || 'guest'} photos={photos} loading={loading} error={error}
+    refresh={load} services={serviceOptions} onBook={onBook} userId={userId} onRequireAuth={onRequireAuth}/>;
 
   const content = (
     <View style={[s.content, adminMode && s.adminContent]}>
@@ -317,11 +309,12 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={s.fieldLabel}>{editing ? 'Substituir imagem (opcional)' : 'Imagem *'}</Text>
+          <Text style={s.fieldLabel}>{editing ? 'Substituir todas as fotos (opcional)' : 'Fotos * (até 6)'}</Text>
           {Platform.OS === 'web'
             ? React.createElement('input', {
                 key: fileInputKey,
                 type: 'file',
+                multiple: true,
                 accept: inputType,
                 disabled: busy,
                 onChange: selectFile,
@@ -329,13 +322,13 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
                 style: { maxWidth: '100%', fontSize: 14, marginBottom: 12 },
               })
             : <Text style={s.help}>O envio de fotos está disponível na versão web.</Text>}
-          {!!chosenFile && <Text style={s.help}>Selecionada: {chosenFile.name}</Text>}
-          <Text style={s.help}>JPG, PNG ou WEBP, até 5 MB. Publique apenas fotos autorizadas.</Text>
+          {chosenFiles.length > 0 && <Text style={s.help}>{chosenFiles.length} foto(s) selecionada(s). A primeira será a capa.</Text>}
+          <Text style={s.help}>Até 6 fotos, 5 MB cada (JPG, PNG ou WEBP). Ao editar, não selecione arquivos para manter as fotos atuais. Publique apenas fotos autorizadas.</Text>
           <View style={s.editorActions}>
             <TouchableOpacity style={[s.primaryButton, { flex: 1 }, busy && s.disabled]}
               onPress={save} disabled={busy}>
               {busy ? <ActivityIndicator color={C.white}/> :
-                <Text style={s.primaryButtonText}>{editing ? 'Salvar alterações' : 'Publicar foto'}</Text>}
+                <Text style={s.primaryButtonText}>{editing ? 'Salvar alterações' : 'Publicar trabalho'}</Text>}
             </TouchableOpacity>
             <TouchableOpacity onPress={resetForm} disabled={busy} style={s.outlineButton}>
               <Text style={s.outlineText}>Cancelar</Text>
@@ -383,7 +376,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
                     accessibilityLabel={photo.title}/>
                   <View style={s.photoInfo}>
                     <Text style={s.photoTitle} numberOfLines={2}>{photo.title}</Text>
-                    <Text style={s.photoService}>{serviceName(photo.service_id)}</Text>
+                    <Text style={s.photoService}>{serviceName(photo.service_id)} · {pathsOf(photo).length} foto(s) · {Number(photo.like_count)||0} curtidas</Text>
                     {!!photo.caption && (
                       <Text style={s.photoCaption} numberOfLines={3}>{photo.caption}</Text>
                     )}
@@ -411,12 +404,12 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
                           onPress={() => remove(photo)}
                           accessibilityLabel={(confirming ? 'Confirmar exclusão de ' : 'Excluir ') + photo.title}>
                           <Text style={s.removeText}>
-                            {confirming ? 'Confirmar exclusão' : 'Excluir foto'}
+                            {confirming ? 'Confirmar exclusão' : 'Excluir trabalho'}
                           </Text>
                         </TouchableOpacity>
                         {confirming && (
                           <TouchableOpacity onPress={() => setConfirmDeleteId(null)}>
-                            <Text style={s.cancelDeletion}>Manter foto</Text>
+                            <Text style={s.cancelDeletion}>Manter trabalho</Text>
                           </TouchableOpacity>
                         )}
                       </>
