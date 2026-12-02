@@ -452,24 +452,48 @@ function PostImage({photo, style, resizeMode = 'cover'}) {
     : <Image source={{uri:getUrl(photo.image_path)}} style={style} resizeMode={resizeMode}
         onError={() => setFailed(true)} accessibilityLabel={photo.title || 'Trabalho de unhas'}/>;
 }
-function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId}) {
+function PhotoCarousel({photo,style,resizeMode='cover',onOpen}) {
+  const paths=pathsOf(photo);
+  const [index,setIndex]=useState(0);
+  const i=Math.min(index,Math.max(paths.length-1,0));
+  useEffect(()=>setIndex(0),[photo.id]);
+  const image=<PostImage photo={{...photo,image_path:paths[i]}} style={style} resizeMode={resizeMode}/>;
+  return <View>
+    {onOpen?<TouchableOpacity onPress={onOpen} accessibilityRole="button" accessibilityLabel={'Ampliar '+photo.title}>{image}</TouchableOpacity>:image}
+    {paths.length>1&&<View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,paddingVertical:6}}>
+      <TouchableOpacity style={social.action} accessibilityRole="button" accessibilityLabel="Foto anterior" disabled={i===0} onPress={()=>setIndex(i-1)}><Ionicons name="chevron-back" color={i===0?C.border:C.mocha} size={22}/></TouchableOpacity>
+      <Text style={social.muted}>{i+1} / {paths.length}</Text>
+      <TouchableOpacity style={social.action} accessibilityRole="button" accessibilityLabel="Próxima foto" disabled={i===paths.length-1} onPress={()=>setIndex(i+1)}><Ionicons name="chevron-forward" color={i===paths.length-1?C.border:C.mocha} size={22}/></TouchableOpacity>
+    </View>}
+  </View>;
+}
+function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,onRequireAuth}) {
   const {width} = useWindowDimensions();
   const [mode,setMode] = useState('feed');
   const [filter,setFilter] = useState('all');
   const [search,setSearch] = useState('');
-  const [saved,setSaved] = useState(() => readSaved(userId));
+  const [saved,setSaved] = useState(() => userId?[]:readSaved(null));
+  const [liked,setLiked] = useState([]);
+  const [counts,setCounts] = useState({});
+  const [reactionReady,setReactionReady] = useState(!userId);
+  const [reactionBusy,setReactionBusy] = useState(false);
+  const pending=useRef(false);
+  const [sort,setSort]=useState('recent');
+  const countOf=photo=>Number(counts[photo.id]??photo.like_count)||0;
   const [selected,setSelected] = useState(null);
   const [requested,setRequested] = useState(initialPost);
   const [feedback,setFeedback] = useState('');
   const [limit,setLimit] = useState(12);
   const nameOf = id => services.find(s => s.id === id)?.name || 'Nail design';
   const ordered = useMemo(() => [...photos].sort((a,b) =>
-    (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)), [photos]);
+    (sort==='popular'?(Number(counts[b.id]??b.like_count)||0)-(Number(counts[a.id]??a.like_count)||0):0) ||
+    (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)), [photos,sort,counts]);
   const categories = useMemo(() => services.filter(s => photos.some(p => p.service_id === s.id)), [services,photos]);
   const visible = ordered.filter(p => (filter === 'all' || p.service_id === filter) &&
     (mode !== 'saved' || saved.includes(p.id)) &&
     normalize([p.title,p.caption,nameOf(p.service_id)].join(' ')).includes(normalize(search.trim())));
-  useEffect(() => { setLimit(12); }, [mode,filter,search]);
+  useEffect(() => { setLimit(12); }, [mode,filter,search,sort]);
+  useEffect(()=>{setCounts({});},[photos]);
   useEffect(() => {
     if (!requested || loading || error) return;
     const post = photos.find(p => String(p.id) === requested);
@@ -477,11 +501,51 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId}) 
     else setFeedback('Essa inspiração não está disponível. Explore outros trabalhos do studio.');
     setRequested(null);
   }, [requested,loading,error,photos]);
-  function toggleSaved(id) {
-    const next = saved.includes(id) ? saved.filter(x => x !== id) : [...saved,id];
-    setSaved(next);
-    try { if (Platform.OS === 'web') window.localStorage.setItem(savedKey(userId),JSON.stringify(next)); }
-    catch { setFeedback('Favorito salvo apenas durante esta visita.'); }
+  useEffect(()=>{
+    if (!userId || loading || error) return;
+    let active=true;
+    setReactionReady(false);
+    async function loadReactions(){
+      try{
+        const existing=readSaved(userId).filter(id=>photos.some(p=>p.id===id));
+        if(existing.length){
+          const {error:e}=await supabase.from('portfolio_reactions').upsert(existing.map(id=>({user_id:userId,photo_id:id,kind:'save'})),{onConflict:'user_id,photo_id,kind',ignoreDuplicates:true});
+          if(e)throw e;
+        }
+        if(Platform.OS==='web')try{window.localStorage.removeItem(savedKey(userId));}catch{}
+        const {data,error:e}=await supabase.from('portfolio_reactions').select('photo_id,kind').eq('user_id',userId).in('photo_id',photos.map(p=>p.id));
+        if(e)throw e;
+        if(active){setSaved((data||[]).filter(r=>r.kind==='save').map(r=>r.photo_id));setLiked((data||[]).filter(r=>r.kind==='like').map(r=>r.photo_id));setReactionReady(true);}
+      }catch{if(active)setFeedback('Não foi possível sincronizar seus favoritos e curtidas. Atualize o portfólio para tentar novamente.');}
+    }
+    if(photos.length)loadReactions();else setReactionReady(true);
+    return ()=>{active=false;};
+  },[userId,loading,error,photos]);
+  async function toggleReaction(photo,kind){
+    const id=photo.id;
+    if(!userId){
+      if(kind==='like'){setSelected(null);onRequireAuth?.();return;}
+      const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];
+      setSaved(next);
+      try{if(Platform.OS==='web')window.localStorage.setItem(savedKey(null),JSON.stringify(next));}catch{}
+      return;
+    }
+    if(!reactionReady||pending.current)return;
+    pending.current=true;setReactionBusy(true);setFeedback('');
+    const list=kind==='like'?liked:saved;
+    const exists=list.includes(id);
+    try{
+      const query=supabase.from('portfolio_reactions');
+      const {error:e}=exists?await query.delete().eq('user_id',userId).eq('photo_id',id).eq('kind',kind):await query.upsert({user_id:userId,photo_id:id,kind},{onConflict:'user_id,photo_id,kind',ignoreDuplicates:true});
+      if(e)throw e;
+      const setter=kind==='like'?setLiked:setSaved;
+      setter(prev=>exists?prev.filter(x=>x!==id):[...new Set([...prev,id])]);
+      if(kind==='like'){
+        const {data}=await supabase.from('portfolio_photos').select('like_count').eq('id',id).maybeSingle();
+        if(data)setCounts(prev=>({...prev,[id]:Number(data.like_count)||0}));
+      }
+    }catch{setFeedback('Não foi possível atualizar. Tente novamente.');}
+    finally{pending.current=false;setReactionBusy(false);}
   }
   async function sharePost(photo) {
     setFeedback('');
@@ -507,18 +571,20 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId}) 
   }
   const action = (photo, icon, label, handler, active = false) =>
     <TouchableOpacity onPress={handler} accessibilityRole="button" accessibilityLabel={label}
-      accessibilityState={icon.includes('heart') ? {selected:active} : undefined} style={social.action}>
+      disabled={reactionBusy && (icon.includes('heart')||icon.includes('bookmark')) || (!!userId&&!reactionReady&&(icon.includes('heart')||icon.includes('bookmark')))} accessibilityState={icon.includes('heart')||icon.includes('bookmark') ? {selected:active} : undefined} style={social.action}>
       <Ionicons name={icon} size={23} color={active ? '#A64C59' : C.ink}/>
     </TouchableOpacity>;
   const postBody = photo => <>
     <View style={social.actions}>
-      {action(photo,saved.includes(photo.id)?'heart':'heart-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleSaved(photo.id),saved.includes(photo.id))}
+      {action(photo,liked.includes(photo.id)?'heart':'heart-outline',liked.includes(photo.id)?'Retirar curtida':'Curtir publicação',()=>toggleReaction(photo,'like'),liked.includes(photo.id))}
+      {action(photo,saved.includes(photo.id)?'bookmark':'bookmark-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleReaction(photo,'save'),saved.includes(photo.id))}
       {action(photo,'share-social-outline','Compartilhar inspiração',()=>sharePost(photo))}
       <View style={{flex:1}}/>
       {!!onBook && <TouchableOpacity accessibilityRole="button" style={social.book} onPress={()=>book(photo)}>
         <Ionicons name="calendar-outline" size={16} color={C.white}/><Text style={social.bookText}>Agendar</Text>
       </TouchableOpacity>}
     </View>
+    <Text style={social.studio}>{countOf(photo)} {countOf(photo)===1?'curtida':'curtidas'}</Text>
     <Text style={social.postTitle}>{photo.title}</Text>
     {!!photo.caption && <Text style={social.caption}>{photo.caption}</Text>}
     <Text style={social.tag}>{nameOf(photo.service_id)}</Text>
@@ -536,7 +602,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId}) 
       {!!search && <TouchableOpacity onPress={()=>setSearch('')} accessibilityRole="button" accessibilityLabel="Limpar busca"><Ionicons name="close-circle" size={21} color={C.mocha}/></TouchableOpacity>}
     </View>
     <View style={social.tabs}>
-      {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','heart-outline','Favoritos']].map(([key,icon,label])=>
+      {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','bookmark-outline','Favoritos']].map(([key,icon,label])=>
         <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
           <Ionicons name={icon} size={19} color={mode===key?C.ink:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.ink}]}>{label}</Text>
         </TouchableOpacity>)}
@@ -548,31 +614,35 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId}) 
           <Text style={[s.chipText,filter===item.id&&s.chipTextActive]}>{item.name}</Text>
         </TouchableOpacity>)}
     </ScrollView>
-    {mode==='saved' && <Text style={social.muted}>Seus favoritos ficam salvos neste navegador.</Text>}
+    <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
+      {[['recent','Mais recentes'],['popular','Mais curtidas']].map(([key,label])=><TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{selected:sort===key}} style={[s.chip,sort===key&&s.chipActive]} onPress={()=>setSort(key)}><Text style={[s.chipText,sort===key&&s.chipTextActive]}>{label}</Text></TouchableOpacity>)}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Atualizar publicações" onPress={refresh} style={s.chip}><Ionicons name="refresh" size={17} color={C.mocha}/></TouchableOpacity>
+    </View>
+    {mode==='saved' && <Text style={social.muted}>{userId?'Seus favoritos acompanham sua conta.':'Seus favoritos de visitante ficam neste navegador.'}</Text>}
     {!!feedback && <Text accessibilityLiveRegion="polite" selectable style={social.feedback}>{feedback}</Text>}
     {loading ? <ActivityIndicator color={C.mocha} style={{marginVertical:36}}/> :
       error ? <View style={s.empty}><Text style={s.emptyDetail}>{error}</Text><TouchableOpacity style={social.retry} onPress={refresh}><Text style={s.outlineText}>Tentar novamente</Text></TouchableOpacity></View> :
       visible.length===0 ? <View style={s.empty}><Ionicons name={mode==='saved'?'heart-outline':'images-outline'} size={42} color={C.mocha}/>
         <Text style={s.emptyTitle}>{mode==='saved'?'Suas inspirações favoritas':photos.length?'Nenhum resultado':'Novas inspirações em breve'}</Text>
-        <Text style={s.emptyDetail}>{mode==='saved'?'Toque no coração dos trabalhos que você mais gostar.':photos.length?'Experimente outra busca ou categoria.':'Conheça os serviços e agende seu próximo momento de autocuidado.'}</Text>
+        <Text style={s.emptyDetail}>{mode==='saved'?'Toque no marcador dos trabalhos que você mais gostar.':photos.length?'Experimente outra busca ou categoria.':'Conheça os serviços e agende seu próximo momento de autocuidado.'}</Text>
         {!photos.length&&!!onBook&&<TouchableOpacity onPress={()=>onBook(null)} style={social.retry}><Text style={s.outlineText}>Ver serviços e horários</Text></TouchableOpacity>}
       </View> : <View style={mode==='feed'?social.feed:social.gallery}>
         {visible.slice(0,limit).map(photo=>mode==='feed'?
           <View key={photo.id} style={social.post}>
             <View style={social.postHeader}><View style={social.avatar}><Text style={social.monogram}>TR</Text></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
-            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ampliar '+photo.title}><PostImage photo={photo} style={social.feedImage}/></TouchableOpacity>
+            <PhotoCarousel key={photo.id} photo={photo} style={social.feedImage} onOpen={()=>setSelected(photo)}/>
             <View style={social.postBody}>{postBody(photo)}</View>
           </View>:
           <View key={photo.id} style={[social.tile,{width:width>=740?'31.8%':'48%'}]}>
-            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ver '+photo.title}><PostImage photo={photo} style={social.tileImage}/></TouchableOpacity>
-            <View style={social.tileFooter}><Text numberOfLines={2} style={[social.studio,{flex:1}]}>{photo.title}</Text>{action(photo,saved.includes(photo.id)?'heart':'heart-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleSaved(photo.id),saved.includes(photo.id))}</View>
+            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ver '+photo.title}><PostImage photo={photo} style={social.tileImage}/>{pathsOf(photo).length>1&&<View style={{position:'absolute',top:8,right:8,backgroundColor:C.white,borderRadius:8,padding:5}}><Ionicons name="images-outline" size={16} color={C.mocha}/></View>}</TouchableOpacity>
+            <View style={social.tileFooter}><Text numberOfLines={2} style={[social.studio,{flex:1}]}>{photo.title}</Text>{action(photo,saved.includes(photo.id)?'bookmark':'bookmark-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleReaction(photo,'save'),saved.includes(photo.id))}</View>
           </View>)}
       </View>}
     {!loading&&!error&&visible.length>limit&&<TouchableOpacity style={social.more} onPress={()=>setLimit(n=>n+12)}><Text style={s.outlineText}>Ver mais inspirações</Text></TouchableOpacity>}
     <Modal visible={!!selected} animationType="fade" onRequestClose={()=>setSelected(null)} transparent>
       <View style={social.backdrop}><View style={social.modal}>
         <View style={social.modalHeader}><Text style={social.studio}>Inspiração TR Beauty</Text><TouchableOpacity onPress={()=>setSelected(null)} accessibilityRole="button" accessibilityLabel="Fechar inspiração" style={social.action}><Ionicons name="close" size={25} color={C.ink}/></TouchableOpacity></View>
-        {!!selected&&<ScrollView><PostImage photo={selected} style={social.detailImage} resizeMode="contain"/><View style={social.postBody}>{postBody(selected)}{!!feedback&&<Text selectable style={social.feedback}>{feedback}</Text>}</View></ScrollView>}
+        {!!selected&&<ScrollView><PhotoCarousel key={selected.id} photo={selected} style={social.detailImage} resizeMode="contain"/><View style={social.postBody}>{postBody(selected)}{!!feedback&&<Text selectable style={social.feedback}>{feedback}</Text>}</View></ScrollView>}
       </View></View>
     </Modal>
   </ScrollView>;
