@@ -101,6 +101,10 @@ async function mockSupabase(page, role) {
     const accept = request.headers()['accept'] || '';
     let data = [];
     let code = 200;
+    if (url.pathname.includes('/storage/v1/object/public/portfolio/')) {
+      await route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN1sAAAAASUVORK5CYII=','base64')});
+      return;
+    }
     if (url.pathname.includes('/auth/v1/user')) {
       data = fakeSession(role || 'client').user;
     } else if (url.pathname.includes('/auth/v1/')) {
@@ -195,6 +199,13 @@ async function mockSupabase(page, role) {
           }] : [];
           break;
         case 'portfolio_photos':
+          data=role==='gallery'?Array.from({length:8},(_,i)=>({
+            id:'00000000-0000-4000-8000-000000000'+String(500+i),
+            title:'Inspiração teste '+(i+1),caption:'Foto fictícia de teste',
+            image_path:'works/test-'+(i+1)+'.png',extra_image_paths:[],like_count:0,
+            service_id:testServices[0].id,sort_order:i,created_at:new Date(Date.UTC(2026,0,20-i)).toISOString(),
+          })):[];
+          break;
         case 'notifications':
         case 'admin_notifications':
           data = [];
@@ -366,6 +377,24 @@ async function main() {
         await page.getByText('Galeria',{exact:true}).last().click();
         await page.getByText('Início',{exact:true}).last().click();
         await page.getByText('Seu momento de cuidado começa aqui',{exact:true}).waitFor({state:'visible'});
+      });
+    await testPage(browser,baseUrl,'gallery-progressive-images',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'gallery'},
+      async page=>{
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        let galleryReads=0;
+        page.on('request',request=>{if(request.url().includes('/rest/v1/portfolio_photos')&&decodeURIComponent(request.url()).includes('extra_image_paths'))galleryReads++;});
+        await page.getByRole('button',{name:'Galeria',exact:true}).last().click();
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
+        await page.locator('img[alt="Inspiração teste 1"][decoding="async"]').waitFor({state:'attached'});
+        assert.equal(await page.locator('img[alt="Inspiração teste 6"]').count(),0,'Offscreen image must not mount on entry');
+        assert.equal(await page.getByRole('button',{name:'Ampliar Inspiração teste 7',exact:true}).count(),0,'Initial feed must render only six cards');
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 6',exact:true}).scrollIntoViewIfNeeded();
+        await page.locator('img[alt="Inspiração teste 6"]').waitFor({state:'attached'});
+        await page.getByRole('button',{name:'Início',exact:true}).last().click();
+        await page.getByRole('button',{name:'Galeria',exact:true}).last().click();
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
+        assert.equal(galleryReads,1,'Reopening gallery must reuse short-lived public cache');
       });
     // Accessibility regression: small mobile viewports, touch targets and selected navigation.
     await testPage(browser,baseUrl,'mobile-a11y-320',

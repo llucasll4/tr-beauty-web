@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
+import PortfolioImage, { optimizePortfolioFile } from './PortfolioImage';
 
 const C = {
   bg: '#FDFBF7', white: '#FFFFFF', ink: '#2C2C2C', muted: '#756B65',
@@ -13,6 +14,21 @@ const C = {
 };
 const BUCKET = 'portfolio';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const CACHE_MS=30000;
+let publicCache=null;
+let publicRequest=null;
+const PAGE_SIZE=6;
+const PHOTO_COLUMNS='id,title,caption,image_path,extra_image_paths,like_count,service_id,sort_order,created_at';
+async function getPublicPosts(force=false){
+  if(!force&&publicCache&&Date.now()-publicCache.at<CACHE_MS)return publicCache.photos;
+  if(publicRequest)return publicRequest;
+  publicRequest=(async()=>{
+    const {data,error}=await supabase.from('portfolio_photos').select(PHOTO_COLUMNS).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(250);
+    if(error)throw error;
+    const photos=data||[];publicCache={at:Date.now(),photos};return photos;
+  })();
+  try{return await publicRequest;}finally{publicRequest=null;}
+}
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const inputType = 'image/jpeg,image/png,image/webp';
 const getUrl = (path) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -22,8 +38,9 @@ const blank = () => ({ title: '', caption: '', service_id: '' });
 
 export default function PortfolioScreen({ adminMode = false, services = [], onBook, userId, onRequireAuth }) {
   const { width } = useWindowDimensions();
-  const [photos, setPhotos] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [photos, setPhotos] = useState(()=>!adminMode&&publicCache?publicCache.photos:[]);
+  const [loading, setLoading] = useState(()=>adminMode||!publicCache);
+  const mounted=useRef(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -35,21 +52,22 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
   const [fileInputKey, setFileInputKey] = useState(0);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (force=false) => {
+    if(adminMode||!publicCache)setLoading(true);
     setError('');
-    const { data, error: queryError } = await supabase
-      .from('portfolio_photos')
-      .select('id,title,caption,image_path,extra_image_paths,like_count,service_id,sort_order,created_at')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: false })
-      .limit(250);
-    if (queryError) setError('Não conseguimos carregar a galeria. Tente novamente.');
-    else setPhotos(data || []);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
+    try {
+      let rows;
+      if(adminMode){
+        const {data,error:e}=await supabase.from('portfolio_photos').select(PHOTO_COLUMNS).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(250);
+        if(e)throw e;rows=data||[];
+      }else rows=await getPublicPosts(force===true);
+      if(mounted.current)setPhotos(rows);
+    }catch{
+      if(mounted.current)setError('Não conseguimos carregar a galeria. Tente novamente.');
+    }finally{if(mounted.current)setLoading(false);}
+  },[adminMode]);
+  useEffect(()=>{mounted.current=true;load();return()=>{mounted.current=false;};},[load]);
+  const refresh=useCallback(()=>load(true),[load]);
 
   const serviceOptions = useMemo(() => (services || [])
     .filter(s => s && s.id && s.name)
@@ -147,10 +165,12 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
         for (const file of chosenFiles) {
           if (!TYPES.includes(file.type) || file.size > MAX_FILE_BYTES || file.size <= 0) throw new Error('A imagem selecionada não é válida.');
           const path = 'works/' + Date.now() + '-' + Math.random().toString(36).slice(2, 14) + '.' + fileExt(file.type);
+          const optimized=await optimizePortfolioFile(file);
+          const uploadPath=path.replace(/\.[^.]+$/,'.'+fileExt(optimized.type));
           const { error: uploadError } = await supabase.storage.from(BUCKET)
-            .upload(path, file, {contentType:file.type,upsert:false,cacheControl:'3600'});
+            .upload(uploadPath, optimized, {contentType:optimized.type,upsert:false,cacheControl:'86400'});
           if (uploadError) throw uploadError;
-          uploadedPaths.push(path);
+          uploadedPaths.push(uploadPath);
         }
         payload.image_path = uploadedPaths[0];
         payload.extra_image_paths = uploadedPaths.slice(1);
@@ -179,6 +199,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
         ? 'Foto salva, mas não foi possível limpar o arquivo antigo do armazenamento.'
         : (editing ? 'Trabalho atualizado com sucesso.' : 'Trabalho publicado com sucesso.'));
       resetForm();
+      publicCache=null;
       await load();
     } catch (e) {
       if (uploadedPaths.length && !saved) {
@@ -211,6 +232,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
         : 'Trabalho excluído do portfólio.');
       if (editing?.id === photo.id) resetForm();
       setConfirmDeleteId(null);
+      publicCache=null;
       await load();
     } catch (e) {
       setError('Falha ao excluir: ' + (e?.message || 'erro desconhecido'));
@@ -247,9 +269,11 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
         }
       }
       setNotice('Ordem do portfólio atualizada.');
+      publicCache=null;
       await load();
     } catch (e) {
       setError('Não foi possível alterar a ordem: ' + (e?.message || 'erro desconhecido'));
+      publicCache=null;
       await load();
     } finally {
       setBusy(false);
@@ -257,7 +281,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
   }
 
   if (!adminMode) return <SocialPortfolio key={userId || 'guest'} photos={photos} loading={loading} error={error}
-    refresh={load} services={serviceOptions} onBook={onBook} userId={userId} onRequireAuth={onRequireAuth}/>;
+    refresh={refresh} services={serviceOptions} onBook={onBook} userId={userId} onRequireAuth={onRequireAuth}/>;
 
   const content = (
     <View style={[s.content, adminMode && s.adminContent]}>
@@ -372,8 +396,7 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
               const confirming = confirmDeleteId === photo.id;
               return (
                 <View key={photo.id} style={[s.photoCard, { width: wide ? '31.5%' : '48%' }]}>
-                  <Image source={{ uri: getUrl(photo.image_path) }} style={s.photo} resizeMode="cover"
-                    accessibilityLabel={photo.title}/>
+                  <PortfolioImage uri={getUrl(photo.image_path)} style={s.photo} resizeMode="cover" label={photo.title}/>
                   <View style={s.photoInfo}>
                     <Text style={s.photoTitle} numberOfLines={2}>{photo.title}</Text>
                     <Text style={s.photoService}>{serviceName(photo.service_id)} · {pathsOf(photo).length} foto(s) · {Number(photo.like_count)||0} curtidas</Text>
@@ -444,20 +467,15 @@ function initialPost() {
   try { return Platform.OS === 'web' ? new URLSearchParams(window.location.search).get('inspiration') : null; }
   catch { return null; }
 }
-function PostImage({photo, style, resizeMode = 'cover'}) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [photo.image_path]);
-  return failed || !photo.image_path
-    ? <View style={[style, social.placeholder]}><Ionicons name="image-outline" color={C.mocha} size={30}/><Text style={social.muted}>Foto indisponível</Text></View>
-    : <Image source={{uri:getUrl(photo.image_path)}} style={style} resizeMode={resizeMode}
-        onError={() => setFailed(true)} accessibilityLabel={photo.title || 'Trabalho de unhas'}/>;
-}
-function PhotoCarousel({photo,style,resizeMode='cover',onOpen}) {
+const PostImage=React.memo(function PostImage({photo,style,resizeMode='cover',eager=false}){
+  return <PortfolioImage uri={photo.image_path?getUrl(photo.image_path):null} style={style} resizeMode={resizeMode} label={photo.title||'Trabalho de unhas'} eager={eager}/>;
+});
+function PhotoCarousel({photo,style,resizeMode='cover',onOpen,eager=false}) {
   const paths=pathsOf(photo);
   const [index,setIndex]=useState(0);
   const i=Math.min(index,Math.max(paths.length-1,0));
   useEffect(()=>setIndex(0),[photo.id]);
-  const image=<PostImage photo={{...photo,image_path:paths[i]}} style={style} resizeMode={resizeMode}/>;
+  const image=<PostImage photo={{...photo,image_path:paths[i]}} style={style} resizeMode={resizeMode} eager={eager}/>;
   return <View>
     {onOpen?<TouchableOpacity onPress={onOpen} accessibilityRole="button" accessibilityLabel={'Ampliar '+photo.title}>{image}</TouchableOpacity>:image}
     {paths.length>1&&<View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12,paddingVertical:6}}>
@@ -483,16 +501,14 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
   const [selected,setSelected] = useState(null);
   const [requested,setRequested] = useState(initialPost);
   const [feedback,setFeedback] = useState('');
-  const [limit,setLimit] = useState(12);
+  const [limit,setLimit] = useState(PAGE_SIZE);
   const nameOf = id => services.find(s => s.id === id)?.name || 'Nail design';
   const ordered = useMemo(() => [...photos].sort((a,b) =>
     (sort==='popular'?(Number(counts[b.id]??b.like_count)||0)-(Number(counts[a.id]??a.like_count)||0):0) ||
     (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)), [photos,sort,counts]);
   const categories = useMemo(() => services.filter(s => photos.some(p => p.service_id === s.id)), [services,photos]);
-  const visible = ordered.filter(p => (filter === 'all' || p.service_id === filter) &&
-    (mode !== 'saved' || saved.includes(p.id)) &&
-    normalize([p.title,p.caption,nameOf(p.service_id)].join(' ')).includes(normalize(search.trim())));
-  useEffect(() => { setLimit(12); }, [mode,filter,search,sort]);
+  const visible=useMemo(()=>{const term=normalize(search.trim());const names=new Map(services.map(s=>[s.id,s.name]));const favorites=new Set(saved);return ordered.filter(p=>(filter==='all'||p.service_id===filter)&&(mode!=='saved'||favorites.has(p.id))&&(!term||normalize([p.title,p.caption,names.get(p.service_id)||'Nail design'].join(' ')).includes(term)));},[ordered,filter,mode,saved,search,services]);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [mode,filter,search,sort]);
   useEffect(()=>{setCounts({});},[photos]);
   useEffect(() => {
     if (!requested || loading || error) return;
@@ -546,7 +562,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
       setter(prev=>exists?prev.filter(x=>x!==id):[...new Set([...prev,id])]);
       if(kind==='like'){
         const {data}=await supabase.from('portfolio_photos').select('like_count').eq('id',id).maybeSingle();
-        if(data)setCounts(prev=>({...prev,[id]:Number(data.like_count)||0}));
+        if(data){const n=Number(data.like_count)||0;setCounts(prev=>({...prev,[id]:n}));if(publicCache)publicCache={...publicCache,photos:publicCache.photos.map(p=>p.id===id?{...p,like_count:n}:p)};}
       }
     }catch{setFeedback('Não foi possível atualizar. Tente novamente.');}
     finally{pending.current=false;setReactionBusy(false);}
@@ -631,24 +647,24 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
         <Text style={s.emptyDetail}>{mode==='saved'?'Toque no marcador dos trabalhos que você mais gostar.':photos.length?'Experimente outra busca ou categoria.':'Conheça os serviços e agende seu próximo momento de autocuidado.'}</Text>
         {!photos.length&&!!onBook&&<TouchableOpacity onPress={()=>onBook(null)} style={social.retry}><Text style={s.outlineText}>Ver serviços e horários</Text></TouchableOpacity>}
       </View> : <View style={mode==='feed'?social.feed:social.gallery}>
-        {visible.slice(0,limit).map(photo=>mode==='feed'?
+        {visible.slice(0,limit).map((photo,index)=>mode==='feed'?
           <View key={photo.id} style={social.post}>
             <View style={social.postHeader}><View style={social.avatar}><Text style={social.monogram}>TR</Text></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
-            <PhotoCarousel key={photo.id} photo={photo} style={social.feedImage} onOpen={()=>setSelected(photo)}/>
+            <PhotoCarousel key={photo.id} photo={photo} style={social.feedImage} eager={index===0} onOpen={()=>setSelected(photo)}/>
             <View style={social.postBody}>{postBody(photo)}</View>
           </View>:
           <View key={photo.id} style={[social.tile,{width:width>=740?'31.8%':'48%'}]}>
-            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ver '+photo.title}><PostImage photo={photo} style={social.tileImage}/>{pathsOf(photo).length>1&&<View style={{position:'absolute',top:8,right:8,backgroundColor:C.white,borderRadius:8,padding:5}}><Ionicons name="images-outline" size={16} color={C.mocha}/></View>}</TouchableOpacity>
+            <TouchableOpacity onPress={()=>setSelected(photo)} accessibilityRole="button" accessibilityLabel={'Ver '+photo.title}><PostImage photo={photo} style={social.tileImage} eager={index<2}/>{pathsOf(photo).length>1&&<View style={{position:'absolute',top:8,right:8,backgroundColor:C.white,borderRadius:8,padding:5}}><Ionicons name="images-outline" size={16} color={C.mocha}/></View>}</TouchableOpacity>
             <View style={social.tileFooter}><Text numberOfLines={2} style={[social.studio,{flex:1}]}>{photo.title}</Text>{action(photo,saved.includes(photo.id)?'bookmark':'bookmark-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleReaction(photo,'save'),saved.includes(photo.id))}</View>
           </View>)}
       </View>}
-    {!loading&&!error&&visible.length>limit&&<TouchableOpacity style={social.more} onPress={()=>setLimit(n=>n+12)}><Text style={s.outlineText}>Ver mais inspirações</Text></TouchableOpacity>}
-    <Modal visible={!!selected} animationType="fade" onRequestClose={()=>setSelected(null)} transparent>
+    {!loading&&!error&&visible.length>limit&&<TouchableOpacity style={social.more} onPress={()=>setLimit(n=>n+PAGE_SIZE)}><Text style={s.outlineText}>Ver mais inspirações</Text></TouchableOpacity>}
+    {selected&&<Modal visible animationType="fade" onRequestClose={()=>setSelected(null)} transparent>
       <View style={social.backdrop}><View style={social.modal}>
         <View style={social.modalHeader}><Text style={social.studio}>Inspiração TR Beauty</Text><TouchableOpacity onPress={()=>setSelected(null)} accessibilityRole="button" accessibilityLabel="Fechar inspiração" style={social.action}><Ionicons name="close" size={25} color={C.ink}/></TouchableOpacity></View>
-        {!!selected&&<ScrollView><PhotoCarousel key={selected.id} photo={selected} style={social.detailImage} resizeMode="contain"/><View style={social.postBody}>{postBody(selected)}{!!feedback&&<Text selectable style={social.feedback}>{feedback}</Text>}</View></ScrollView>}
+        {!!selected&&<ScrollView><PhotoCarousel key={selected.id} photo={selected} style={social.detailImage} resizeMode="contain" eager/><View style={social.postBody}>{postBody(selected)}{!!feedback&&<Text selectable style={social.feedback}>{feedback}</Text>}</View></ScrollView>}
       </View></View>
-    </Modal>
+    </Modal>}
   </ScrollView>;
 }
 const social = StyleSheet.create({
