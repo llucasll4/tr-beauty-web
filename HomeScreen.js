@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 import { brandColors as colors, homeColors } from './theme/tokens';
@@ -23,6 +23,24 @@ export default function HomeScreen({
   setSelectedTime, setPaymentMethod, setBookingStartStep, setPrivacyVisible,
   money
 }) {
+  const [installHelp,setInstallHelp] = useState(false);
+  const [installPrompt,setInstallPrompt] = useState(null);
+  const [installed,setInstalled] = useState(false);
+  useEffect(()=>{
+    if (Platform.OS !== 'web') return;
+    setInstalled(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
+    const capture=e=>{e.preventDefault();setInstallPrompt(e);};
+    const done=()=>{setInstalled(true);setInstallPrompt(null);};
+    window.addEventListener('beforeinstallprompt',capture);
+    window.addEventListener('appinstalled',done);
+    return ()=>{window.removeEventListener('beforeinstallprompt',capture);window.removeEventListener('appinstalled',done);};
+  },[]);
+  async function install(){
+    if(!installPrompt){setInstallHelp(v=>!v);return;}
+    try { await installPrompt.prompt(); const choice=await installPrompt.userChoice; if(choice?.outcome==='accepted')setInstalled(true); }
+    catch {setInstallHelp(true);}
+    finally {setInstallPrompt(null);}
+  }
   return (
     <ScrollView style={styles.homeScroll} showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
       <View style={styles.homeGreetingHeader}>
@@ -154,6 +172,7 @@ export default function HomeScreen({
             disabled={isAdmin} accessibilityRole="button"
             accessibilityLabel={service.name + ', ' + money(service.price) + ', ' + service.duration_minutes + ' minutos'}
             onPress={() => {
+              if (!user) { onRequestAuth('Booking', service.id); return; }
               setSelectedServiceId(service.id);
               setSelectedTime(null);
               setPaymentMethod('cash');
@@ -290,6 +309,18 @@ export default function HomeScreen({
           <Ionicons name="arrow-up-forward-outline" size={17} color={colors.mocha}/>
         </TouchableOpacity>
       </View>
+      {!isAdmin && Platform.OS === 'web' && !installed && <View style={styles.studioInfoCard}>
+        <TouchableOpacity style={styles.studioInfoRow} accessibilityRole="button" onPress={install} accessibilityState={{expanded:installHelp}}>
+          <View style={styles.studioInfoRowIcon}><Ionicons name="phone-portrait-outline" size={21} color={colors.mocha}/></View>
+          <View style={styles.studioInfoRowText}><Text style={styles.studioInfoLabel}>TR Beauty na sua tela inicial</Text><Text style={styles.studioInfoValue}>Acesse o studio com um toque</Text></View>
+          <Ionicons name={installHelp?'chevron-up':'chevron-down'} size={17} color={colors.mocha}/>
+        </TouchableOpacity>
+        {installHelp && <View style={{padding:12,gap:9}}>
+          <Text style={{color:colors.mocha,fontSize:13,lineHeight:20}}>iPhone: abra no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.</Text>
+          <Text style={{color:colors.mocha,fontSize:13,lineHeight:20}}>Android: abra no Chrome, toque no menu ⋮ e escolha Instalar app ou Adicionar à tela inicial.</Text>
+          <Text style={{color:colors.mocha,fontSize:12,lineHeight:18}}>Se abriu pelo Instagram, use a opção de abrir no navegador. É necessário acesso à internet para agendar.</Text>
+        </View>}
+      </View>}
       <Text style={styles.studioInfoFooter}>Atendimento com horário marcado em Diadema, SP.</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ler aviso de privacidade"
         onPress={()=>setPrivacyVisible(true)} style={{alignSelf:'center',paddingVertical:14}}>
