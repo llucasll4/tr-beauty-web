@@ -13,6 +13,7 @@ import AdminPointsPrices from './AdminPointsPrices';
 import AdminWhatsApp from './AdminWhatsApp';
 import AdminDeliveryMonitor from './AdminDeliveryMonitor';
 import AdminCampaigns from './AdminCampaigns';
+import AdminIntelligentManagement from './IntelligentManagement';
 import NailBook from './NailBook';
 import ProfileScreen from './ProfileScreen';
 
@@ -85,6 +86,7 @@ export default function AdminScreen({
           </View>)}
       </View>
       {!!adminStatsError&&<Text style={styles.adminKpiError}>{adminStatsError}</Text>}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Gestão inteligente" onPress={()=>goToAdminSection('inteligente')} style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#EBE0D6',borderRadius:13,padding:14,marginBottom:16}}><Ionicons name="sparkles-outline" color={colors.mocha} size={23}/><View style={{flex:1}}><Text style={{fontWeight:'700',color:homeColors.brown}}>Gestão inteligente</Text><Text style={{fontSize:12,color:colors.mocha,marginTop:3}}>Lista de espera e satisfação das clientes</Text></View><Ionicons name="chevron-forward" color={colors.mocha} size={19}/></TouchableOpacity>
       <View style={[styles.adminTabs,{marginBottom:21}]}>
         {[
           ['agenda','Agenda'],
@@ -135,6 +137,7 @@ export default function AdminScreen({
       {adminSection === 'pontos' && <AdminPointsPrices services={services} onSaved={loadServices} />}
       {adminSection === 'whatsapp' && <AdminWhatsApp/>}
       {adminSection === 'entregas' && <AdminDeliveryMonitor onBack={() => goToAdminSection('configuracoes')}/>}
+      {adminSection === 'inteligente' && <AdminIntelligentManagement onBack={()=>goToAdminSection('configuracoes')}/>}
       {adminSection === 'campanhas' && <AdminCampaigns onBack={() => goToAdminSection('configuracoes')}/>}
       {adminSection === 'servicos' && (
         <View>
