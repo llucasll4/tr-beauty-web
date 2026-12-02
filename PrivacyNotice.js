@@ -34,7 +34,7 @@ export default function PrivacyNotice({visible=false,onClose=()=>{}}){
           <Section title="1. Dados utilizados">
             Nome, e-mail, telefone/WhatsApp, informações da conta, serviços
             contratados e agendamentos, preferências de atendimento, histórico
-            e TR Points. Aniversário e fotos são opcionais, conforme a função usada.
+            e TR Points. Pedidos de lista de espera e avaliações privadas de atendimentos são opcionais e usados para organizar a agenda e melhorar os serviços. Aniversário e fotos são opcionais, conforme a função usada.
             Também podem existir registros técnicos necessários para autenticação,
             prevenção de fraudes e funcionamento do sistema.
           </Section>
