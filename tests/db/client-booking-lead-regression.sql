@@ -2,7 +2,7 @@
 -- Disposable database: test the exact migration with a deterministic transaction clock.
 begin;
 create schema if not exists private;
-\ir ../../supabase/pending/client_booking_45_min_lead.sql
+\ir ../../supabase/migrations/20261202233634_client_booking_45_min_lead.sql
 do $test$
 declare
   v_now timestamptz:=now();
@@ -38,6 +38,13 @@ begin
   exception when invalid_parameter_value then
     get stacked diagnostics v_message=message_text;
     if v_message not like '%45 minutos de antecedência%' then raise exception 'wrong early booking error: %',v_message;end if;
+  end;
+  begin
+    perform public.book_appointment_with_points(v_service,v_now+interval '44 minutes 59 seconds');
+    raise exception 'early points booking accepted';
+  exception when invalid_parameter_value then
+    get stacked diagnostics v_message=message_text;
+    if v_message not like '%45 minutos de antecedência%' then raise exception 'wrong early points booking error: %',v_message;end if;
   end;
   -- Explicitly prove the 45-minute boundary is inclusive when a slot fits.
   if (v_now+interval '45 minutes') at time zone 'America/Sao_Paulo' <
