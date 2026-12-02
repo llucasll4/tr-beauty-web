@@ -312,6 +312,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         />}
         {currentScreen === 'Booking' && !isAdmin && (user && bookingView !== 'new' ? (
           <ClientAppointments userId={user.id}
+            onWaitlistBook={(serviceId,date)=>{setBookingSuccess('');setBookingError('');setSelectedServiceId(serviceId);setSelectedDate(date);setCalendarMonth(date.slice(0,7));setSelectedTime(null);setPaymentMethod('cash');setBookingStartStep(2);setBookingView('new');}}
             onRescheduled={() => setMyAppointmentsRefresh(v => v + 1)}
             refreshSignal={myAppointmentsRefresh}
             notice={bookingSuccess}
