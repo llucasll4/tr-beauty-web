@@ -354,6 +354,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         ))}
         {currentScreen === 'Portfolio' && <PortfolioScreen services={activeServices} userId={user?.id}
           onBook={serviceId => {
+            if (!user && serviceId) { onRequestAuth('Booking', serviceId); return; }
             setSelectedServiceId(serviceId || activeServices[0]?.id || null);
             setSelectedTime(null); setPaymentMethod('cash'); setBookingSuccess('');
             setBookingStartStep(serviceId ? 2 : 1); setBookingView('new'); setCurrentScreen('Booking');
