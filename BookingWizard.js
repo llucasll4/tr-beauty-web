@@ -324,7 +324,7 @@ export default function BookingWizard({
             </TouchableOpacity>;
           })}
         </View>
-        <Text style={s.guide}>Escolha um dos horários disponíveis. Os horários exibidos seguem o fuso de Brasília.</Text>
+        <Text style={s.guide}>Agende com pelo menos 45 minutos de antecedência. Os horários exibidos seguem o fuso de Brasília.</Text>
       </>}
 
       {step===3&&service&&<>
