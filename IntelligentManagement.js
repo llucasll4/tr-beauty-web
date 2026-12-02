@@ -124,7 +124,7 @@ export default function AdminIntelligentManagement({onBack}){
  useEffect(()=>{load();},[load]);
  async function check(row){
    if(lock.current)return;lock.current=true;setBusy(row.id);setError('');setConfirm(null);setMessage('');
-   try{const {data,error:e}=await supabase.rpc('available_slots',{p_service_id:row.service_id,p_date:row.desired_date});if(e)throw e;setSlots(prev=>({...prev,[row.id]:(data||[]).length}));}
+   try{const {data,error:e}=await supabase.rpc('available_slots',{p_service_id:row.service_id,p_date:row.desired_date});if(e)throw e;setSlots(prev=>({...prev,[row.id]:(data||[]).filter(slot=>Date.parse(slot.starts_at)>=Date.now()+45*60000).length}));}
    catch{setError('Não foi possível verificar os horários.');}finally{lock.current=false;setBusy(null);}
  }
  async function invite(row){
