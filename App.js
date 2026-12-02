@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Platform,
   SafeAreaView,
   ScrollView,
   Text,
@@ -351,7 +352,13 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
             onRequireAuth={serviceId => onRequestAuth('Booking',serviceId)}
           />
         ))}
-        {currentScreen === 'Portfolio' && <PortfolioScreen services={services} />}
+        {currentScreen === 'Portfolio' && <PortfolioScreen services={activeServices} userId={user?.id}
+          onBook={serviceId => {
+            if (!user && serviceId) { onRequestAuth('Booking', serviceId); return; }
+            setSelectedServiceId(serviceId || activeServices[0]?.id || null);
+            setSelectedTime(null); setPaymentMethod('cash'); setBookingSuccess('');
+            setBookingStartStep(serviceId ? 2 : 1); setBookingView('new'); setCurrentScreen('Booking');
+          }} />}
         {currentScreen === 'Notifications' && user && isAdmin && <AdminNotifications
           items={adminNotifications}
           unreadCount={unreadAdminCount}
@@ -538,7 +545,11 @@ export default function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [authVisible, setAuthVisible] = useState(false);
-  const [returnScreen, setReturnScreen] = useState('Home');
+  const [returnScreen, setReturnScreen] = useState(() => {
+    try { if (Platform.OS === 'web' && new URLSearchParams(window.location.search).has('inspiration')) return 'Portfolio'; }
+    catch {}
+    return 'Home';
+  });
   const [returnServiceId, setReturnServiceId] = useState(null);
 
   useEffect(() => {
@@ -572,7 +583,7 @@ export default function App() {
           setUser(null);
           setIsAdmin(false);
           setNeedsPhone(false);
-          setErrorMessage('Não foi possível carregar seu perfil. Verifique o Supabase e tente novamente.');
+          setErrorMessage('Não conseguimos carregar seu perfil. Tente novamente em instantes.');
         }
       } finally {
         if (active) setLoading(false);
