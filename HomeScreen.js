@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 import { brandColors as colors, homeColors } from './theme/tokens';
 import styles from './appStyles';
 import { emojiForHomeService } from './utils/services';
+import PortfolioImage from './PortfolioImage';
 import LoyaltyCard from './LoyaltyCard';
 import NextSelfCareCard from './NextSelfCareCard';
 import ClientMaintenanceSuggestion from './ClientMaintenanceSuggestion';
@@ -220,8 +221,8 @@ export default function HomeScreen({
                 <TouchableOpacity key={photo.id} style={styles.homeInspirationCard}
                   accessibilityRole="button" accessibilityLabel={'Abrir galeria: ' + photo.title}
                   onPress={() => setCurrentScreen('Portfolio')}>
-                  <Image style={styles.homeInspirationImage} resizeMode="cover"
-                    source={{ uri: supabase.storage.from('portfolio').getPublicUrl(photo.image_path).data.publicUrl }}/>
+                  <PortfolioImage style={styles.homeInspirationImage} resizeMode="cover" label={photo.title}
+                    uri={supabase.storage.from('portfolio').getPublicUrl(photo.image_path).data.publicUrl}/>
                   <Text numberOfLines={1} style={styles.homeInspirationName}>{photo.title}</Text>
                 </TouchableOpacity>
               ))}
