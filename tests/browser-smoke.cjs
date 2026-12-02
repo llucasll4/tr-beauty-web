@@ -618,6 +618,24 @@ async function main() {
           .waitFor({state:'visible'});
         await page.getByRole('button',{name:'Reverter falta registrada'}).waitFor({state:'visible'});
       });
+    await testPage(browser,baseUrl,'intelligent-management-admin',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'admin'},
+      async page=>{
+        await page.getByText('Painel Admin 👩‍💻').waitFor({state:'visible',timeout:25000});
+        await page.getByRole('button',{name:'Gestão inteligente',exact:true}).click();
+        await page.getByText('Avaliações verificadas',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Nenhuma cliente na lista de espera.',{exact:true}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Atualizar gestão inteligente'}).click();
+        await page.getByText('Nenhuma cliente na lista de espera.',{exact:true}).waitFor({state:'visible'});
+      });
+    await testPage(browser,baseUrl,'intelligent-management-client',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'client'},
+      async page=>{
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        await page.getByRole('button',{name:'Reservas',exact:true}).last().click();
+        await page.getByRole('button',{name:'Minha lista de espera',exact:true}).click();
+        await page.getByText('Você não tem pedidos de espera ativos.',{exact:true}).waitFor({state:'visible'});
+      });
     await testPage(browser,baseUrl,'admin-session',
       {viewport:{width:1280,height:900},testRole:'admin'},
       async page => {
