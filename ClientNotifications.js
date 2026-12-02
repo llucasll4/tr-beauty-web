@@ -20,6 +20,7 @@ const iconTypes = {
   booking_confirmed: 'checkmark-circle-outline',
   booking_cancelled: 'close-circle-outline',
   reminder_24h: 'alarm-outline',
+  waitlist_opening: 'time-outline',
 };
 const dateLabel = timestamp => {
   const date = new Date(timestamp);

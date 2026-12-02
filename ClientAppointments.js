@@ -5,6 +5,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 import ClientReschedule from './ClientReschedule';
+import {ClientReview,ClientWaitlist} from './IntelligentManagement';
 
 const C = {
   bg: '#FDFBF7', white: '#FFFFFF', ink: '#2C2C2C',
@@ -38,7 +39,7 @@ function isUpcoming(item, now) {
     (item.status === 'pending' || item.status === 'confirmed');
 }
 
-export default function ClientAppointments({ userId, onNewBooking, onRescheduled = () => {}, refreshSignal = 0, notice = '' }) {
+export default function ClientAppointments({ userId, onNewBooking, onWaitlistBook, onRescheduled = () => {}, refreshSignal = 0, notice = '' }) {
   const [appointments, setAppointments] = useState([]);
   const [view, setView] = useState('upcoming');
   const [loading, setLoading] = useState(true);
@@ -124,6 +125,7 @@ export default function ClientAppointments({ userId, onNewBooking, onRescheduled
           <Ionicons name="add-circle-outline" size={23} color={C.white}/>
           <Text style={s.primaryText}>Novo agendamento</Text>
         </TouchableOpacity>
+        <ClientWaitlist userId={userId} onBook={onWaitlistBook}/>
         {!!(notice || rescheduleNotice) && (
           <View style={s.notice}>
             <Ionicons name="checkmark-circle-outline" color={C.green} size={22}/>
@@ -222,6 +224,7 @@ export default function ClientAppointments({ userId, onNewBooking, onRescheduled
                     load();
                   }}/>} 
               </>}
+              {item.status === 'completed' && Date.parse(item.ends_at)<=Date.now() && <ClientReview appointmentId={item.id}/>}
               {item.status === 'pending' && (
                 <Text style={s.statusNote}>O estúdio ainda precisa confirmar seu pedido.</Text>
               )}
