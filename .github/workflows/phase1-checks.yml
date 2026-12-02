@@ -115,3 +115,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/db/phase4-campaign-setup.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261113134533_phase4_consent_campaigns.sql
           psql -v ON_ERROR_STOP=1 -f tests/db/phase4-campaign-regression.sql
+          # Social portfolio uses a fresh disposable database and fake users.
+          createdb tr_portfolio_tests
+          psql -d tr_portfolio_tests -v ON_ERROR_STOP=1 -f tests/db/portfolio-social-regression.sql
