@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Image, Modal, Platform, ScrollView, Share, StyleSheet, Text,
@@ -8,8 +9,8 @@ import { supabase } from './supabase';
 import PortfolioImage, { optimizePortfolioFile } from './PortfolioImage';
 
 const C = {
-  bg: '#FDFBF7', white: '#FFFFFF', ink: '#2C2C2C', muted: '#756B65',
-  mocha: '#7A655B', border: '#E6DDD5', soft: '#F2ECE6',
+  bg: '#FAF9F4', white: '#FFFFFF', ink: '#17392C', muted: '#526358',
+  mocha: '#0F5132', border: '#D6D3C8', soft: '#E9F1E9',
   error: '#A52936', success: '#276749',
 };
 const BUCKET = 'portfolio';
@@ -414,13 +415,13 @@ export default function PortfolioScreen({ adminMode = false, services = [], onBo
                             disabled={busy || photoIndex <= 0}
                             accessibilityLabel={'Mover para cima: ' + photo.title}>
                             <Ionicons name="arrow-up-circle-outline" size={22}
-                              color={photoIndex <= 0 ? '#CEC4BB' : C.mocha}/>
+                              color={photoIndex <= 0 ? '#D6D3C8' : C.mocha}/>
                           </TouchableOpacity>
                           <TouchableOpacity onPress={() => move(photo, 1)}
                             disabled={busy || photoIndex >= photos.length - 1}
                             accessibilityLabel={'Mover para baixo: ' + photo.title}>
                             <Ionicons name="arrow-down-circle-outline" size={22}
-                              color={photoIndex >= photos.length - 1 ? '#CEC4BB' : C.mocha}/>
+                              color={photoIndex >= photos.length - 1 ? '#D6D3C8' : C.mocha}/>
                           </TouchableOpacity>
                         </View>
                         <TouchableOpacity style={s.removeButton} disabled={busy}
@@ -624,7 +625,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
     <View style={social.tabs}>
       {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','bookmark-outline','Favoritos']].map(([key,icon,label])=>
         <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
-          <Ionicons name={icon} size={19} color={mode===key?C.ink:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.ink}]}>{label}</Text>
+          <Ionicons name={icon} size={19} color={mode===key?C.white:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.white}]}>{label}</Text>
         </TouchableOpacity>)}
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={social.filters}>
@@ -667,27 +668,27 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
     </Modal>}
   </ScrollView>;
 }
-const social = StyleSheet.create({
+const social = calmStyles({
   content:{width:'100%',maxWidth:920,alignSelf:'center',paddingHorizontal:16,paddingTop:22,paddingBottom:36},
-  hero:{padding:22,backgroundColor:'#EEE4DA',borderRadius:20,marginBottom:16,gap:10},
+  hero:{padding:22,backgroundColor:'#B7D9C1',borderRadius:20,marginBottom:16,gap:10},
   kicker:{fontSize:10,fontWeight:'700',letterSpacing:1.5,color:C.mocha},
-  heading:{fontSize:28,fontWeight:'700',color:'#402816',lineHeight:34},
+  heading:{fontSize:28,fontWeight:'700',color:'#0F5132',lineHeight:34},
   caption:{fontSize:14,lineHeight:21,color:C.muted},
   search:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.white,borderColor:C.border,borderWidth:1,borderRadius:13,paddingHorizontal:13,marginBottom:14},
   searchInput:{flex:1,minWidth:0,paddingVertical:13,color:C.ink,fontSize:14},
   tabs:{flexDirection:'row',borderBottomColor:C.border,borderBottomWidth:1,marginBottom:12},
   tab:{flex:1,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6,paddingVertical:13,borderBottomWidth:2,borderBottomColor:'transparent'},
-  tabActive:{borderBottomColor:C.mocha},tabText:{fontSize:12,fontWeight:'700',color:C.mocha},
+  tabActive:{backgroundColor:C.mocha,borderBottomColor:C.mocha,borderRadius:12},tabText:{fontSize:12,fontWeight:'700',color:C.mocha},
   filters:{gap:8,paddingBottom:15,alignItems:'center'},
   muted:{fontSize:12,lineHeight:18,color:C.muted},
   feed:{alignItems:'center',gap:18},post:{width:'100%',maxWidth:560,backgroundColor:C.white,borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:C.border},
   postHeader:{flexDirection:'row',alignItems:'center',gap:10,padding:12},
-  avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#E7D8CA',alignItems:'center',justifyContent:'center'},
-  monogram:{fontSize:15,fontWeight:'700',color:'#402816',letterSpacing:1},
+  avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#B7D9C1',alignItems:'center',justifyContent:'center'},
+  monogram:{fontSize:15,fontWeight:'700',color:'#0F5132',letterSpacing:1},
   studio:{fontSize:13,fontWeight:'700',color:C.ink},feedImage:{width:'100%',aspectRatio:0.92,backgroundColor:C.soft},
   postBody:{padding:14,gap:8},actions:{flexDirection:'row',alignItems:'center',gap:5},
   action:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},
-  book:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#402816',paddingHorizontal:13,paddingVertical:11,borderRadius:12},
+  book:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#0F5132',paddingHorizontal:13,paddingVertical:11,borderRadius:12},
   bookText:{fontWeight:'700',fontSize:12,color:C.white},postTitle:{fontSize:16,fontWeight:'700',color:C.ink},
   tag:{color:C.mocha,fontSize:12,fontWeight:'600'},gallery:{flexDirection:'row',flexWrap:'wrap',gap:10,justifyContent:'flex-start'},
   tile:{borderWidth:1,borderColor:C.border,borderRadius:14,overflow:'hidden',backgroundColor:C.white},
@@ -701,7 +702,7 @@ const social = StyleSheet.create({
   detailImage:{width:'100%',aspectRatio:1,backgroundColor:C.soft},
 });
 
-const s = StyleSheet.create({
+const s = calmStyles({
   content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 65, width: '100%', maxWidth: 1040, alignSelf: 'center' },
   adminContent: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 20 },
   heading: { flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 },

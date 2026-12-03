@@ -51,12 +51,27 @@ test('Home service icon mapping stays nail-specific, not water drops',async()=>{
   assert.equal(emojiForHomeService('Serviço especial'),'✨');
 });
 
-test('Original TR Beauty Concept palette remains pixel-exact',async()=>{
-  const {brandColors,homeColors,palette}=await tokens;
-  assert.equal(brandColors.background,'#FDFBF7');
-  assert.equal(brandColors.nude,'#EBE5DF');
-  assert.equal(brandColors.mocha,'#7A655B');
-  assert.equal(homeColors.background,'#FAF9F5');
-  assert.equal(homeColors.brown,'#402816');
-  assert.equal(palette.warmNude,'#EBE3D9');
+test('CALM reference palette stays exact across shared theme aliases',async()=>{
+  const {calmPalette,brandColors,homeColors,palette}=await tokens;
+  assert.equal(calmPalette.forest,'#0F5132');
+  assert.equal(calmPalette.mint,'#B7D9C1');
+  assert.equal(calmPalette.ivory,'#FAF9F4');
+  assert.equal(calmPalette.stone,'#D6D3C8');
+  assert.equal(brandColors.background,calmPalette.ivory);
+  assert.equal(brandColors.nude,calmPalette.soft);
+  assert.equal(brandColors.mocha,calmPalette.forest);
+  assert.equal(brandColors.border,calmPalette.stone);
+  assert.equal(homeColors.background,calmPalette.ivory);
+  assert.equal(homeColors.brown,calmPalette.forest);
+  assert.equal(palette.warmNude,calmPalette.mint);
+});
+test('CALM main action and body text meet WCAG AA normal-text contrast',async()=>{
+  const {calmPalette:c}=await tokens;
+  const lum=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255)
+    .map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4)
+    .reduce((sum,x,i)=>sum+x*[0.2126,0.7152,0.0722][i],0);
+  const contrast=(a,b)=>(Math.max(lum(a),lum(b))+0.05)/(Math.min(lum(a),lum(b))+0.05);
+  for(const [fg,bg] of [[c.paper,c.forest],[c.ink,c.ivory],[c.muted,c.ivory],[c.forest,c.mint]]) {
+    assert.ok(contrast(fg,bg)>=4.5,fg+' on '+bg);
+  }
 });

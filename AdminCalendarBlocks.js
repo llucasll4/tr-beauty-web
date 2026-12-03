@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, Platform, StyleSheet, Text, TextInput,
@@ -7,9 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 
 const C = {
-  white:'#FFFFFF', ink:'#30231E', mocha:'#7A655B',
-  muted:'#746B65', border:'#E6DCD3', soft:'#F3EBE4', bg:'#FAF9F5',
-  green:'#287451', red:'#A63D40', brown:'#402816',
+  white:'#FFFFFF', ink:'#17392C', mocha:'#0F5132',
+  muted:'#526358', border:'#D6D3C8', soft:'#E9F1E9', bg:'#FAF9F4',
+  green:'#287451', red:'#A63D40', brown:'#0F5132',
 };
 const DAY = new Intl.DateTimeFormat('en-CA', {
   timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',
@@ -258,7 +259,7 @@ export default function AdminCalendarBlocks({onBack}) {
   </View>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   wrap:{gap:17,paddingBottom:30},
   topRow:{flexDirection:'row',alignItems:'center',gap:11},
   backButton:{padding:10,backgroundColor:C.white,borderRadius:12,borderColor:C.border,borderWidth:1},

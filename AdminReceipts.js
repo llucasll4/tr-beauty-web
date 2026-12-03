@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View,
@@ -6,8 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 
 const C = {
-  ink:'#30231E', mocha:'#7A655B', muted:'#756B65', bg:'#FDFBF7',
-  soft:'#F3EDE7', border:'#E6DDD5', white:'#FFFFFF', green:'#26734D', red:'#A73F46',
+  ink:'#17392C', mocha:'#0F5132', muted:'#526358', bg:'#FAF9F4',
+  soft:'#E9F1E9', border:'#D6D3C8', white:'#FFFFFF', green:'#26734D', red:'#A73F46',
 };
 const BRL = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const money = value => BRL.format(Number(value)||0);
@@ -249,7 +250,7 @@ export default function AdminReceipts({year,month,userId}) {
     {!!actionError&&<Text style={s.error}>{actionError}</Text>}
   </View>;
 }
-const s=StyleSheet.create({
+const s=calmStyles({
   root:{marginTop:22,paddingTop:20,borderTopWidth:1,borderColor:C.border},
   heading:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:15},
   title:{fontSize:20,fontWeight:'700',color:C.ink},subtitle:{color:C.muted,fontSize:12,marginTop:4},

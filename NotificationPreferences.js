@@ -1,11 +1,12 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 
 const C = {
-  ink: '#2C2C2C', muted: '#6C625C', mocha: '#7A655B',
-  nude: '#EBE5DF', white: '#FFFFFF',
+  ink: '#17392C', muted: '#526358', mocha: '#0F5132',
+  nude: '#D6D3C8', white: '#FFFFFF',
 };
 
 export default function NotificationPreferences({ userId }) {
@@ -89,7 +90,7 @@ export default function NotificationPreferences({ userId }) {
               <Text style={s.small}>Usaremos o e-mail da sua conta.</Text>
             </View>
             <Switch value={emailEnabled} onValueChange={setEmailEnabled}
-              trackColor={{ false: '#D1C7C0', true: C.mocha }} disabled={saving}
+              trackColor={{ false: '#D6D3C8', true: C.mocha }} disabled={saving}
               accessibilityLabel="Ativar notificações por e-mail"/>
           </View>
           <View style={s.row}>
@@ -101,7 +102,7 @@ export default function NotificationPreferences({ userId }) {
               </Text>
             </View>
             <Switch value={whatsappEnabled} onValueChange={setWhatsappEnabled}
-              trackColor={{ false: '#D1C7C0', true: C.mocha }} disabled={saving}
+              trackColor={{ false: '#D6D3C8', true: C.mocha }} disabled={saving}
               accessibilityLabel="Autorizar notificações por WhatsApp"/>
           </View>
           <Text style={s.foot}>
@@ -118,7 +119,7 @@ export default function NotificationPreferences({ userId }) {
     </View>
   );
 }
-const s = StyleSheet.create({
+const s = calmStyles({
   card: { backgroundColor: C.white, borderWidth: 1, borderColor: C.nude, borderRadius: 15, padding: 16, marginTop: 5, marginBottom: 20 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   title: { color: C.ink, fontSize: 16, fontWeight: '700', flex: 1 },

@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View,
@@ -9,8 +10,8 @@ import VipClub from './VipClub';
 import { getVipProgress } from './vipProgress';
 
 const C = {
-  bg: '#FDFBF7', white: '#FFFFFF', ink: '#2C2C2C', muted: '#766B65',
-  mocha: '#7A655B', border: '#EAE2DB', soft: '#F3EDE7',
+  bg: '#FAF9F4', white: '#FFFFFF', ink: '#17392C', muted: '#526358',
+  mocha: '#0F5132', border: '#D6D3C8', soft: '#E9F1E9',
   green: '#26734D', red: '#B24149',
 };
 const money = value => Number(value || 0).toLocaleString('pt-BR', {
@@ -317,14 +318,14 @@ export default function TRPointsDashboard({userId,onBack,onRedeem=()=>{},initial
   </View>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   root:{flex:1,backgroundColor:C.bg},
   header:{backgroundColor:C.white,borderBottomWidth:1,borderColor:C.border,paddingHorizontal:22,paddingVertical:17,flexDirection:'row',alignItems:'center',gap:13},
   back:{padding:9,borderWidth:1,borderColor:C.border,borderRadius:10},
   headTitle:{fontSize:21,fontWeight:'700',color:C.ink},
   headSubtitle:{fontSize:12,color:C.muted,marginTop:3},
   content:{padding:23,paddingBottom:48,maxWidth:780,width:'100%',alignSelf:'center'},
-  hero:{backgroundColor:'#EAE2DA',padding:24,borderRadius:19,marginBottom:14},
+  hero:{backgroundColor:'#D6D3C8',padding:24,borderRadius:19,marginBottom:14},
   heroTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   brand:{fontWeight:'700',fontSize:12,color:C.mocha,letterSpacing:1.6},
   heroNumber:{fontSize:48,fontWeight:'700',color:C.ink,marginTop:20},
@@ -333,7 +334,7 @@ const s=StyleSheet.create({
     flexWrap:'wrap',marginTop:20},
   levelLabel:{fontSize:14,fontWeight:'700',color:C.ink},
   levelNext:{fontSize:12,color:C.mocha,fontWeight:'600'},
-  progressTrack:{height:9,borderRadius:6,backgroundColor:'#D6CBC1',marginTop:22,overflow:'hidden'},
+  progressTrack:{height:9,borderRadius:6,backgroundColor:'#D6D3C8',marginTop:22,overflow:'hidden'},
   progressFill:{backgroundColor:C.ink,height:9,borderRadius:6},
   heroHelp:{color:C.mocha,fontSize:12,lineHeight:19,marginTop:12},
   heroNote:{color:C.muted,fontSize:11,lineHeight:18,marginTop:8},
@@ -347,9 +348,9 @@ const s=StyleSheet.create({
   metricSub:{fontSize:11,color:C.muted,marginTop:7},
   tabs:{flexDirection:'row',backgroundColor:C.soft,padding:4,borderRadius:12,marginBottom:22},
   tab:{flex:1,paddingVertical:13,borderRadius:9,alignItems:'center'},
-  activeTab:{backgroundColor:C.white},
+  activeTab:{backgroundColor:C.mocha},
   tabText:{color:C.mocha,fontSize:13,fontWeight:'600',textAlign:'center'},
-  activeTabText:{color:C.ink,fontWeight:'700'},
+  activeTabText:{color:C.white,fontWeight:'700'},
   sectionTitle:{color:C.ink,fontWeight:'700',fontSize:18,marginBottom:5},
   sectionCaption:{fontSize:12,color:C.muted,lineHeight:18,marginBottom:19},
   entry:{backgroundColor:C.white,borderColor:C.border,borderWidth:1,padding:17,borderRadius:13,marginBottom:12},

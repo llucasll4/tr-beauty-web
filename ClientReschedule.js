@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -7,8 +8,8 @@ import {
 } from './utils/calendar';
 
 const C={
-  white:'#FFFFFF',cream:'#FDFBF7',ink:'#30231E',mocha:'#7A655B',
-  muted:'#756B65',border:'#E6DDD5',soft:'#F2ECE6',
+  white:'#FFFFFF',cream:'#FAF9F4',ink:'#17392C',mocha:'#0F5132',
+  muted:'#526358',border:'#D6D3C8',soft:'#E9F1E9',
   green:'#26734D',red:'#A73F46',
 };
 const NEXT_DATES=futureDates();
@@ -162,7 +163,7 @@ export default function ClientReschedule({appointment,onClose,onSuccess}){
     </View>
   </View>;
 }
-const s=StyleSheet.create({
+const s=calmStyles({
   root:{backgroundColor:C.cream,borderWidth:1,borderColor:C.border,
     padding:14,borderRadius:14,marginTop:16,gap:11},
   header:{flexDirection:'row',alignItems:'center',gap:8},

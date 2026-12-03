@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,7 +6,7 @@ import { supabase } from './supabase';
 import { getVipProgress } from './vipProgress';
 
 // Cores amostradas da referência da Home; não altera cálculos nem saldos.
-const C = { ink: '#30231E', mocha: '#A1754D', nude: '#F0E8DE', muted: '#64574F', brown: '#402816', gold: '#C5A06C' };
+const C = { ink: '#17392C', mocha: '#38694D', nude: '#E9F1E9', muted: '#526358', brown: '#0F5132', gold: '#C5A06C' };
 const fmtDate = v => new Date(v).toLocaleDateString('pt-BR', {
   timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
 });
@@ -141,10 +142,10 @@ export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }
   );
 }
 
-const s = StyleSheet.create({
+const s = calmStyles({
   card: { backgroundColor: C.nude, borderRadius: 20, padding: 24, marginBottom: 24,
-    borderWidth: 1, borderColor: '#E9DCCC',
-    shadowColor: '#B88E63', shadowOffset: { width: 0, height: 5 },
+    borderWidth: 1, borderColor: '#D6D3C8',
+    shadowColor: '#244537', shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.11, shadowRadius: 15, elevation: 3 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   brand: { fontSize: 12, letterSpacing: 2, fontWeight: '600', color: C.ink },
@@ -157,13 +158,13 @@ const s = StyleSheet.create({
     alignItems: 'center', gap: 7, marginBottom: 10 },
   levelLabel: { color: C.ink, fontWeight: '700', fontSize: 12, letterSpacing: 0.6 },
   levelNext: { color: C.mocha, fontSize: 12, fontWeight: '600' },
-  track: { backgroundColor: '#E1D4C7', height: 7, borderRadius: 4, overflow: 'hidden' },
-  fill: { backgroundColor: '#BD925E', height: 7, borderRadius: 4 },
+  track: { backgroundColor: '#D6D3C8', height: 7, borderRadius: 4, overflow: 'hidden' },
+  fill: { backgroundColor: '#0F5132', height: 7, borderRadius: 4 },
   goal: { color: C.ink, fontWeight: '700', fontSize: 12, marginTop: 12, lineHeight: 19 },
   helper: { fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 18 },
   note: { fontSize: 11, color: C.mocha, lineHeight: 17, marginTop: 10 },
   error: { color: '#B42318', fontSize: 12, marginTop: 8 },
-  history: { borderTopWidth: 1, borderColor: '#D8CEC5', marginTop: 18, paddingTop: 13 },
+  history: { borderTopWidth: 1, borderColor: '#D6D3C8', marginTop: 18, paddingTop: 13 },
   historyTitle: { fontSize: 12, fontWeight: '700', color: C.ink, marginBottom: 7 },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   historyDate: { fontSize: 12, color: C.muted },
@@ -171,7 +172,7 @@ const s = StyleSheet.create({
   details: { backgroundColor: C.brown, paddingVertical: 13, paddingHorizontal: 15,
     borderRadius: 11, marginTop: 18, flexDirection: 'row',
     justifyContent: 'center', alignItems: 'center', gap: 9,
-    shadowColor: '#8D5B34', shadowOffset: { width: 0, height: 3 },
+    shadowColor: '#244537', shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.13, shadowRadius: 8, elevation: 2 },
   detailsText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   refresh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 15, paddingVertical: 5 },

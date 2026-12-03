@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, Modal, ScrollView, StyleSheet, Text,
@@ -7,8 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 
 const C = {
-  ink:'#30231E', brown:'#402816', mocha:'#7A655B', muted:'#756B65',
-  white:'#FFFFFF', border:'#E8DED4', soft:'#F5EFE8', nude:'#EBE3D9',
+  ink:'#17392C', brown:'#0F5132', mocha:'#0F5132', muted:'#526358',
+  white:'#FFFFFF', border:'#D6D3C8', soft:'#E9F1E9', nude:'#B7D9C1',
   green:'#26714A', greenBg:'#ECF7EF', red:'#B42336', gold:'#B88C59',
 };
 const clock = new Intl.DateTimeFormat('pt-BR', {
@@ -487,13 +488,13 @@ export default function AdminManualBooking({
   </Modal>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   overlay:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(27,20,17,0.62)',padding:14},
   dialog:{width:'100%',maxWidth:560,height:'89%',maxHeight:760,backgroundColor:C.white,
-    borderRadius:22,overflow:'hidden',shadowColor:'#2B1C17',shadowOpacity:0.19,
+    borderRadius:22,overflow:'hidden',shadowColor:'#17392C',shadowOpacity:0.19,
     shadowRadius:22,elevation:12},
   header:{flexDirection:'row',alignItems:'center',padding:18,gap:12,
-    borderBottomWidth:1,borderBottomColor:C.border,backgroundColor:'#FDFBF8'},
+    borderBottomWidth:1,borderBottomColor:C.border,backgroundColor:'#FAF9F4'},
   iconCircle:{width:43,height:43,backgroundColor:C.nude,borderRadius:13,
     alignItems:'center',justifyContent:'center'},
   title:{fontSize:20,fontWeight:'800',color:C.ink},
@@ -524,7 +525,7 @@ const s=StyleSheet.create({
   selectedSummaryText:{flex:1,color:C.green,fontSize:12,fontWeight:'700'},
   clientRow:{flexDirection:'row',alignItems:'center',gap:11,padding:12,marginBottom:9,
     backgroundColor:C.white,borderRadius:13,borderWidth:1,borderColor:C.border},
-  chosenRow:{borderColor:C.gold,backgroundColor:'#FBF4EB',borderWidth:1.5},
+  chosenRow:{borderColor:C.gold,backgroundColor:'#E9F1E9',borderWidth:1.5},
   avatar:{width:39,height:39,borderRadius:20,backgroundColor:C.soft,
     alignItems:'center',justifyContent:'center'},
   serviceRow:{flexDirection:'row',alignItems:'center',gap:12,padding:13,marginBottom:10,
@@ -547,7 +548,7 @@ const s=StyleSheet.create({
   dayCircle:{width:35,height:35,borderRadius:18,alignItems:'center',justifyContent:'center'},
   daySelected:{backgroundColor:C.brown},
   dayLabel:{fontSize:13,fontWeight:'500',color:C.ink},
-  dayDisabled:{color:'#C9C0B8'},
+  dayDisabled:{color:'#D6D3C8'},
   dayLabelSelected:{color:C.white,fontWeight:'700'},
   chosenDateRow:{flexDirection:'row',alignItems:'center',gap:8,
     paddingHorizontal:6,marginBottom:19},
@@ -573,7 +574,7 @@ const s=StyleSheet.create({
   smallHint:{fontSize:11,color:C.muted,lineHeight:17,marginTop:12},
   error:{fontSize:12,color:C.red,marginVertical:10,lineHeight:18},
   footer:{paddingHorizontal:17,paddingVertical:15,flexDirection:'row',gap:10,
-    borderTopWidth:1,borderTopColor:C.border,backgroundColor:'#FDFBF8'},
+    borderTopWidth:1,borderTopColor:C.border,backgroundColor:'#FAF9F4'},
   secondaryButton:{flex:1,alignItems:'center',justifyContent:'center',
     borderRadius:11,borderWidth:1,borderColor:C.border,paddingVertical:14},
   secondaryButtonText:{fontWeight:'700',fontSize:13,color:C.mocha},

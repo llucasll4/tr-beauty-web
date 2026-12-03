@@ -1,10 +1,11 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 import VipAdminSettings from './VipAdminSettings';
 
-const C = { ink:'#2C2C2C', mocha:'#7A655B', muted:'#756B65', border:'#EAE2DB', white:'#FFFFFF' };
+const C = { ink:'#17392C', mocha:'#0F5132', muted:'#526358', border:'#D6D3C8', white:'#FFFFFF' };
 const points = value => Number(value||0).toLocaleString('pt-BR');
 
 export default function AdminPointsPrices({services=[],onSaved=()=>{}}) {
@@ -73,7 +74,7 @@ export default function AdminPointsPrices({services=[],onSaved=()=>{}}) {
   </View>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   wrap:{gap:13},
   head:{flexDirection:'row',gap:12,alignItems:'center'},
   title:{fontSize:19,color:C.ink,fontWeight:'700'},
