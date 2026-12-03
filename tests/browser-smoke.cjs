@@ -363,11 +363,6 @@ async function main() {
     browser = await chromium.launch({headless:true});
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
       await page.getByText('Seu momento de cuidado começa aqui', {exact:true}).waitFor({state:'visible',timeout:25000});
-      const calmHeading=page.getByText('Seu momento de cuidado começa aqui',{exact:true});
-      assert.equal(await calmHeading.evaluate(el=>getComputedStyle(el).color),'rgb(15, 81, 50)');
-      assert.match(await calmHeading.evaluate(el=>getComputedStyle(el).fontFamily),/Georgia|serif/i);
-      const calmButton=page.getByRole('button',{name:'Entrar ou criar conta',exact:true}).last();
-      assert.equal(await calmButton.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 81, 50)');
       await page.getByText('Banho de Gel', {exact:true}).first().waitFor({state:'visible'});
       await page.getByText('Entrar ou criar conta',{exact:true}).last().click();
       await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});

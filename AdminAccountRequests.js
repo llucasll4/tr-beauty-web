@@ -1,12 +1,11 @@
-import {calmStyles} from './theme/calmStyles';
 import React, {useCallback,useEffect,useState} from 'react';
 import {ActivityIndicator,Linking,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 import AdminDeletionImpact from './AdminDeletionImpact';
 
-const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',white:'#FFFFFF',
-  brown:'#0F5132',border:'#D6D3C8',red:'#AA4A4C',soft:'#E9F1E9',green:'#287451'};
+const C={ink:'#30231E',mocha:'#7A655B',muted:'#756B65',white:'#FFFFFF',
+  brown:'#402816',border:'#E8DED4',red:'#AA4A4C',soft:'#F5EFE8',green:'#287451'};
 const dateLabel=date=>new Date(date).toLocaleDateString('pt-BR',{
   day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Sao_Paulo',
 });
@@ -165,7 +164,7 @@ export default function AdminAccountRequests({onBack=()=>{}}){
     </Text>
   </View>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
   wrap:{paddingBottom:25},
   back:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:14},
   link:{color:C.mocha,fontSize:13,fontWeight:'700'},

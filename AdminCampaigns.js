@@ -1,11 +1,10 @@
-import {calmStyles} from './theme/calmStyles';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',white:'#FFFFFF',
-  border:'#D6D3C8',soft:'#E9F1E9',red:'#AA4348',green:'#26734D'};
+const C={ink:'#30231E',mocha:'#7A655B',muted:'#756B65',white:'#FFFFFF',
+  border:'#E6DDD5',soft:'#F5EFE8',red:'#AA4348',green:'#26734D'};
 const statusName={draft:'Rascunho',published:'Publicada no aplicativo',archived:'Arquivada'};
 const formatDate=value=>value?new Date(value).toLocaleDateString('pt-BR',{
   timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',
@@ -234,7 +233,7 @@ export default function AdminCampaigns({onBack}){
   </View>;
 }
 
-const s=calmStyles({
+const s=StyleSheet.create({
   root:{gap:13,paddingBottom:30},
   header:{flexDirection:'row',alignItems:'center',gap:10},
   iconButton:{width:44,height:44,borderRadius:11,backgroundColor:C.white,

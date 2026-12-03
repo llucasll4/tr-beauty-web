@@ -36,7 +36,7 @@ export default function AdminScreen({
           onNameChange={setHomeName} showPoints={false}/>
     </View>
   ) : (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: '#FAF9F4', flexGrow: 1 }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: '#F4F5F7', flexGrow: 1 }]}>
       <View style={styles.adminHeader}>
         <View style={{flex:1,minWidth:0}}>
           <Text style={styles.adminTitle}>Painel Admin 👩‍💻</Text>
@@ -70,11 +70,11 @@ export default function AdminScreen({
       </View>
       <View style={styles.adminKpiRow}>
         {[
-          ['Atendimentos',adminTodayStats?.visits,'#B7D9C1'],
+          ['Atendimentos',adminTodayStats?.visits,'#EBE0D6'],
           ['Valor concluído (estimado)',adminTodayStats
             ? Number(adminTodayStats.revenue || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-            : null,'#B7D9C1'],
-          ['Cancelados',adminTodayStats?.cancelled,'#B7D9C1'],
+            : null,'#F0E8D8'],
+          ['Cancelados',adminTodayStats?.cancelled,'#EBE0D6'],
         ].map(([label,value,tint])=>
           <View key={label} style={[styles.adminKpiCard,{backgroundColor:tint}]}>
             <Text style={styles.adminKpiLabel}>{label}</Text>
@@ -86,7 +86,7 @@ export default function AdminScreen({
           </View>)}
       </View>
       {!!adminStatsError&&<Text style={styles.adminKpiError}>{adminStatsError}</Text>}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Gestão inteligente" onPress={()=>goToAdminSection('inteligente')} style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#B7D9C1',borderRadius:13,padding:14,marginBottom:16}}><Ionicons name="sparkles-outline" color={colors.mocha} size={23}/><View style={{flex:1}}><Text style={{fontWeight:'700',color:homeColors.brown}}>Gestão inteligente</Text><Text style={{fontSize:12,color:colors.mocha,marginTop:3}}>Lista de espera e satisfação das clientes</Text></View><Ionicons name="chevron-forward" color={colors.mocha} size={19}/></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Gestão inteligente" onPress={()=>goToAdminSection('inteligente')} style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#EBE0D6',borderRadius:13,padding:14,marginBottom:16}}><Ionicons name="sparkles-outline" color={colors.mocha} size={23}/><View style={{flex:1}}><Text style={{fontWeight:'700',color:homeColors.brown}}>Gestão inteligente</Text><Text style={{fontSize:12,color:colors.mocha,marginTop:3}}>Lista de espera e satisfação das clientes</Text></View><Ionicons name="chevron-forward" color={colors.mocha} size={19}/></TouchableOpacity>
       <View style={[styles.adminTabs,{marginBottom:21}]}>
         {[
           ['agenda','Agenda'],

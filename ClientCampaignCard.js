@@ -1,11 +1,10 @@
-import {calmStyles} from './theme/calmStyles';
 import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={white:'#FFFFFF',ink:'#17392C',mocha:'#0F5132',muted:'#526358',
-  border:'#D6D3C8',soft:'#E9F1E9',gold:'#38694D'};
+const C={white:'#FFFFFF',ink:'#30231E',mocha:'#7A655B',muted:'#756B65',
+  border:'#E6DDD5',soft:'#F5EFE8',gold:'#A97D48'};
 
 export default function ClientCampaignCard({userId,onStartBooking}){
   const [campaign,setCampaign]=useState(null);
@@ -64,7 +63,7 @@ export default function ClientCampaignCard({userId,onStartBooking}){
     </TouchableOpacity>}
   </View>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
   card:{backgroundColor:C.white,borderWidth:1,borderColor:C.border,
     borderRadius:16,padding:16,marginBottom:18,gap:10},
   heading:{flexDirection:'row',alignItems:'center',gap:8},

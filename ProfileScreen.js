@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +6,7 @@ import NotificationPreferences from './NotificationPreferences';
 import ProfilePointsBanner from './ProfilePointsBanner';
 import { normalizeBrazilMobile, formatBrazilMobile } from './phoneUtils';
 
-const C={ink:'#17392C',muted:'#526358',mocha:'#0F5132',border:'#D6D3C8'};
+const C={ink:'#2C2C2C',muted:'#8E8E93',mocha:'#7A655B',border:'#EBE5DF'};
 const SIZE=320;
 const OUT_SIZE=420;
 const MAX_OUTPUT=2*1024*1024;
@@ -281,7 +280,7 @@ export default function ProfileScreen({user,onLogout,onAvatarChange=()=>{},onNam
  </Modal>
  </>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
  modalBackdrop:{flex:1,backgroundColor:'rgba(15,15,15,0.68)',justifyContent:'center'},
  modalScroll:{flexGrow:1,justifyContent:'center',alignItems:'center',padding:16},
  modalCard:{width:'100%',maxWidth:460,backgroundColor:'#fff',borderRadius:18,padding:23},
@@ -295,30 +294,30 @@ const s=calmStyles({
  modalActions:{flexDirection:'row',gap:10,marginTop:14,marginBottom:16},
  cancelButton:{flex:1,borderWidth:1,borderColor:C.border,borderRadius:12,padding:14,alignItems:'center'},
  saveButton:{flex:1,backgroundColor:C.ink,borderRadius:12,padding:14,alignItems:'center'},
- rootScroll:{backgroundColor:'#FAF9F4'},
+ rootScroll:{backgroundColor:'#FAF9F7'},
  wrap:{paddingHorizontal:24,paddingTop:24,paddingBottom:55,maxWidth:620,width:'100%',alignSelf:'center'},
  center:{flex:1,alignItems:'center',justifyContent:'center'},
- title:{fontSize:36,fontWeight:'800',color:'#17392C',letterSpacing:-1.1},
- subtitle:{fontSize:15,color:'#526358',marginTop:6,marginBottom:12},
+ title:{fontSize:36,fontWeight:'800',color:'#1E1B19',letterSpacing:-1.1},
+ subtitle:{fontSize:15,color:'#707782',marginTop:6,marginBottom:12},
  photoArea:{alignItems:'center',marginTop:33,marginBottom:38},
  avatarFrame:{width:150,height:150,borderRadius:75,backgroundColor:'#FFFFFF',
    padding:5,alignItems:'center',justifyContent:'center',
    shadowColor:'#000000',shadowOpacity:0.10,shadowRadius:18,
    shadowOffset:{width:0,height:8},elevation:4},
  avatar:{height:140,width:140,borderRadius:70},
- emptyAvatar:{backgroundColor:'#17392C',alignItems:'center',justifyContent:'center'},
+ emptyAvatar:{backgroundColor:'#1E1B19',alignItems:'center',justifyContent:'center'},
  initials:{color:'#FFFFFF',fontSize:47,fontWeight:'500',letterSpacing:1},
  cameraButton:{position:'absolute',right:-4,bottom:-3,width:49,height:49,borderRadius:25,
-   backgroundColor:'#17392C',borderWidth:4,borderColor:'#FFFFFF',
+   backgroundColor:'#1E1B19',borderWidth:4,borderColor:'#FFFFFF',
    justifyContent:'center',alignItems:'center',elevation:5},
  photoHelp:{fontSize:12,color:C.muted,textAlign:'center',marginTop:14},
- label:{color:'#526358',fontSize:15,fontWeight:'700',marginBottom:10,marginLeft:4},
- inputShell:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E9F1E9',
+ label:{color:'#505B66',fontSize:15,fontWeight:'700',marginBottom:10,marginLeft:4},
+ inputShell:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#F4F1EE',
    borderRadius:17,flexDirection:'row',alignItems:'center',
    gap:15,paddingHorizontal:17,marginBottom:25,minHeight:60,
    shadowColor:'#000000',shadowOpacity:0.035,shadowRadius:6,
    shadowOffset:{width:0,height:2},elevation:1},
- fieldInput:{flex:1,minWidth:0,color:'#17392C',fontSize:16,paddingVertical:17},
+ fieldInput:{flex:1,minWidth:0,color:'#242B34',fontSize:16,paddingVertical:17},
  help:{color:C.muted,fontSize:12,marginBottom:12,lineHeight:19,textAlign:'center'},
  button:{backgroundColor:C.ink,padding:17,borderRadius:13,alignItems:'center',marginTop:9},
  buttonText:{color:'#FFFFFF',fontWeight:'700'},

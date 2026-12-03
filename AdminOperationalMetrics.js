@@ -1,11 +1,10 @@
-import {calmStyles} from './theme/calmStyles';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',border:'#D6D3C8',
-  soft:'#E9F1E9',white:'#FFFFFF',red:'#A73F46',green:'#26734D'};
+const C={ink:'#30231E',mocha:'#7A655B',muted:'#756B65',border:'#E6DDD5',
+  soft:'#F4EEE8',white:'#FFFFFF',red:'#A73F46',green:'#26734D'};
 const num=value=>Math.max(0,Number(value)||0);
 const percent=(part,whole)=>whole>0 ? Math.min(100,100*num(part)/num(whole)) : null;
 const labelPercent=value=>value===null?'—':new Intl.NumberFormat('pt-BR',{
@@ -230,7 +229,7 @@ export default function AdminOperationalMetrics({year,month,userId}){
     </>}
   </View>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
  root:{borderTopWidth:1,borderColor:C.border,marginTop:24,paddingTop:21,gap:14},
  header:{flexDirection:'row',alignItems:'center',gap:10},
  heading:{fontSize:20,fontWeight:'700',color:C.ink},

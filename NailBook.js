@@ -1,10 +1,9 @@
-import {calmStyles} from './theme/calmStyles';
 import React, {useCallback,useEffect,useState} from 'react';
 import {ActivityIndicator,Image,Platform,ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={bg:'#FAF9F4',white:'#FFFFFF',ink:'#17392C',mocha:'#0F5132',muted:'#526358',border:'#D6D3C8',soft:'#E9F1E9',red:'#B24149',green:'#26734D'};
+const C={bg:'#FDFBF7',white:'#FFFFFF',ink:'#2C2C2C',mocha:'#7A655B',muted:'#766B65',border:'#EBE5DF',soft:'#F3EDE7',red:'#B24149',green:'#26734D'};
 const fmt=d=>d?new Date(d).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';
 const one=x=>Array.isArray(x)?x[0]:x;
 function FileChooser({onPick,disabled=false}){
@@ -244,7 +243,7 @@ export default function NailBook({clientId,adminMode=false,onBack=()=>{},onRepea
     </ScrollView>
   </View>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
   root:{flex:1,backgroundColor:C.bg},
   header:{flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,
     borderBottomColor:C.border,backgroundColor:C.white,padding:17},

@@ -22,7 +22,6 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.equal((html.match(/<title>/g)||[]).length,1);
     const manifest=JSON.parse(fs.readFileSync(path.join(tmp,'dist','manifest.webmanifest'),'utf8'));
     assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/');
-    assert.equal(manifest.theme_color,'#FAF9F4');assert.equal(manifest.background_color,'#FAF9F4');
     for(const [name,w,h] of [['tr-icon-192.png',192,192],['tr-icon-512.png',512,512],['social-cover.png',1200,630]]){
       const png=fs.readFileSync(path.join(tmp,'dist',name));assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);

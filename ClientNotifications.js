@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View,
@@ -7,12 +6,12 @@ import { Ionicons } from '@expo/vector-icons';
 
 const C = {
   white: '#FFFFFF',
-  bg: '#FAF9F4',
-  ink: '#17392C',
-  mocha: '#0F5132',
-  muted: '#526358',
-  border: '#D6D3C8',
-  nude: '#E9F1E9',
+  bg: '#FDFBF7',
+  ink: '#2C2C2C',
+  mocha: '#7A655B',
+  muted: '#756B65',
+  border: '#EBE5DF',
+  nude: '#F2ECE6',
   green: '#26704B',
   red: '#AD4D55',
 };
@@ -214,7 +213,7 @@ export default function ClientNotifications({
   );
 }
 
-const s = calmStyles({
+const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   header: { paddingHorizontal: 18, paddingVertical: 16, backgroundColor: C.white,
     borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row',
@@ -234,7 +233,7 @@ const s = calmStyles({
   notice: { padding: 17, backgroundColor: C.white, borderRadius: 15,
     borderWidth: 1, borderColor: C.border, flexDirection: 'row',
     gap: 13, marginBottom: 12 },
-  noticeUnread: { backgroundColor: '#E9F1E9', borderColor: '#D6D3C8' },
+  noticeUnread: { backgroundColor: '#FFF9F3', borderColor: '#D9C6B7' },
   noticeIcon: { backgroundColor: C.nude, width: 45, height: 45, borderRadius: 23,
     justifyContent: 'center', alignItems: 'center' },
   cancelIcon: { backgroundColor: '#FAEBEC' },
@@ -269,7 +268,7 @@ const s = calmStyles({
     borderWidth: 1, borderColor: C.border },
   allReadText: { color: C.muted, fontSize: 13, flex: 1, lineHeight: 19 },
   readAction: { color: C.mocha, fontWeight: '600', fontSize: 11, marginTop: 12 },
-  readSection: { marginTop: 17, backgroundColor: '#E9F1E9',
+  readSection: { marginTop: 17, backgroundColor: '#F5F0EB',
     borderRadius: 15, padding: 14, borderWidth: 1, borderColor: C.border },
   readSectionToggle: { flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', gap: 10, minHeight: 30 },

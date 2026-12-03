@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, {useEffect,useMemo,useRef,useState} from 'react';
 import {
   ActivityIndicator, Image, ScrollView, StyleSheet, Text,
@@ -13,7 +12,7 @@ import {WaitlistJoin} from './IntelligentManagement';
 // usando a paleta creme, nude e café da TR Beauty Concept.
 const C={
   bg:palette.cream, paper:palette.paper, white:palette.paper, ink:palette.ink,
-  mocha:palette.mocha, secondary:'#526358', subtle:'#71877A',
+  mocha:palette.mocha, secondary:'#856F63', subtle:'#B0A196',
   border:palette.nude, nude:palette.nude, nudeLight:palette.softNude,
   green:'#27734D', danger:'#A73546',
 };
@@ -165,9 +164,9 @@ export default function BookingWizard({
       <ScrollView contentContainerStyle={[s.successPage,{flexGrow:1}]}
         showsVerticalScrollIndicator={false}>
         <View style={s.confetti}>
-          <Ionicons name="sparkles-outline" size={23} color="#38694D"/>
-          <Ionicons name="heart-outline" size={18} color="#71877A"/>
-          <Ionicons name="star-outline" size={22} color="#38694D"/>
+          <Ionicons name="sparkles-outline" size={23} color="#C58B73"/>
+          <Ionicons name="heart-outline" size={18} color="#B9A099"/>
+          <Ionicons name="star-outline" size={22} color="#967060"/>
         </View>
         <View style={s.bigCheck}>
           <Ionicons name="checkmark" size={46} color={C.white}/>
@@ -415,7 +414,7 @@ function shiftMonth(current,offset){
   return new Date(Date.UTC(y,m-1+offset,1)).toISOString().slice(0,7);
 }
 
-const s=calmStyles({
+const s=StyleSheet.create({
   root:{flex:1,backgroundColor:C.bg},
   header:{height:64,backgroundColor:C.paper,flexDirection:'row',
     alignItems:'center',justifyContent:'space-between',paddingHorizontal:17,
@@ -441,7 +440,7 @@ const s=calmStyles({
   photoLarge:{width:77,height:77},
   photoImage:{width:'100%',height:'100%'},
   photoFallback:{flex:1,justifyContent:'center',alignItems:'center',
-    backgroundColor:'#B7D9C1'},
+    backgroundColor:'#EBDCD4'},
   serviceText:{flex:1,minWidth:0,justifyContent:'center'},
   serviceName:{fontSize:15,fontWeight:'700',color:C.ink,lineHeight:21},
   servicePrice:{fontSize:13,fontWeight:'700',marginTop:4,color:C.mocha},
@@ -460,7 +459,7 @@ const s=calmStyles({
   dayCircle:{height:35,width:35,borderRadius:18,justifyContent:'center',alignItems:'center'},
   daySelected:{backgroundColor:C.mocha},
   dayLabel:{fontSize:13,fontWeight:'500',color:C.ink},
-  dayDisabled:{color:'#D6D3C8'},
+  dayDisabled:{color:'#C9C0B8'},
   dayLabelSelected:{color:C.white,fontWeight:'700'},
   timeGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},
   timeChip:{width:'31.6%',minHeight:44,borderRadius:12,
