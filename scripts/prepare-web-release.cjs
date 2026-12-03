@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..', 'dist');
 const domain = 'https://trbeautyconcept.com.br';
 const title = 'TR Beauty Concept | Nail Design em Diadema';
 const description = 'Nail design em Diadema, SP. Conheça os trabalhos do TR Beauty Concept, inspire-se e agende seu atendimento online.';
-const theme = '#FDFBF7';
+const theme = '#FAF9F4';
 
 function chunk(type, data) {
   const header = Buffer.alloc(4); header.writeUInt32BE(data.length);
@@ -26,7 +26,7 @@ function png(width,height) {
   header[8]=8; header[9]=2;
   const raw=Buffer.alloc((width*3+1)*height);
   const cx=width/2, cy=height/2, size=Math.min(width,height)*0.78;
-  const bronze=[122,101,91], ink=[64,40,22], paper=[253,251,247], nude=[235,227,217], gold=[191,149,98];
+  const bronze=[56,105,77], ink=[15,81,50], paper=[250,249,244], nude=[183,217,193], gold=[214,211,200];
   const seg=(x,y,x1,y1,x2,y2,r)=>{
     const dx=x2-x1,dy=y2-y1;
     const t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy)));

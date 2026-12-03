@@ -1,9 +1,10 @@
+import {calmStyles} from './theme/calmStyles';
 import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Switch,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={ink:'#2C2C2C',mocha:'#7A655B',muted:'#766B65',white:'#FFFFFF',border:'#EBE5DF',soft:'#F3EDE7',green:'#26734D',red:'#B24149'};
+const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',white:'#FFFFFF',border:'#D6D3C8',soft:'#E9F1E9',green:'#26734D',red:'#B24149'};
 const fields=[
   ['silver_points','Nível Prata · pontos acumulados'],
   ['gold_points','Nível Ouro · pontos acumulados'],
@@ -72,7 +73,7 @@ export default function VipAdminSettings(){
       {toggles.map(([key,label])=><View style={s.switchRow} key={key}>
         <Text style={[s.label,{flex:1}]}>{label}</Text>
         <Switch value={draft[key]} onValueChange={val=>setDraft(old=>({...old,[key]:val}))}
-          trackColor={{false:'#CBC1B9',true:C.mocha}}/>
+          trackColor={{false:'#D6D3C8',true:C.mocha}}/>
       </View>)}
       <Text style={s.hint}>Por segurança, as campanhas começam desativadas. Ao ativar, os bônus são
         concedidos somente em atendimentos pagos e concluídos após a ativação. As regras
@@ -85,7 +86,7 @@ export default function VipAdminSettings(){
     </>}
   </View>;
 }
-const s=StyleSheet.create({
+const s=calmStyles({
   wrap:{backgroundColor:C.white,borderRadius:15,borderWidth:1,borderColor:C.border,padding:18,gap:12,marginTop:20},
   heading:{flexDirection:'row',alignItems:'center',gap:9},
   title:{fontSize:18,fontWeight:'700',color:C.ink,flex:1},

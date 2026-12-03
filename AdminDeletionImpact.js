@@ -1,10 +1,11 @@
+import {calmStyles} from './theme/calmStyles';
 import React, {useCallback,useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={ink:'#30231E',mocha:'#7A655B',muted:'#756B65',
-  border:'#E8DED4',soft:'#F5EFE8',white:'#FFFFFF',red:'#A84B4D'};
+const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',
+  border:'#D6D3C8',soft:'#E9F1E9',white:'#FFFFFF',red:'#A84B4D'};
 
 /**
  * Consulta apenas CONTAGENS dos vínculos principais de um pedido de exclusão.
@@ -98,7 +99,7 @@ export default function AdminDeletionImpact({userId}) {
   </View>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   wrap:{marginTop:15,padding:14,backgroundColor:C.soft,borderRadius:12,
     borderWidth:1,borderColor:C.border},
   heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},

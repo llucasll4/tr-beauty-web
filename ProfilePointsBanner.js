@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,13 +6,13 @@ import { supabase } from './supabase';
 
 // Mesmo padrão de cores do TR Beauty Concept; pontuação e nível são reais.
 const C = {
-  ink: '#2C2C2C',
-  mocha: '#7A655B',
-  muted: '#717680',
-  nude: '#F2EAE4',
+  ink: '#17392C',
+  mocha: '#0F5132',
+  muted: '#526358',
+  nude: '#E9F1E9',
   white: '#FFFFFF',
   gold: '#C99B68',
-  border: '#EAE1D9',
+  border: '#B7D9C1',
 };
 
 export default function ProfilePointsBanner({ userId, onOpenRules }) {
@@ -78,7 +79,7 @@ export default function ProfilePointsBanner({ userId, onOpenRules }) {
   </View>;
 }
 
-const s = StyleSheet.create({
+const s = calmStyles({
   banner: {
     backgroundColor: C.nude,
     borderRadius: 19,

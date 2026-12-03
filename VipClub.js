@@ -1,9 +1,10 @@
+import {calmStyles} from './theme/calmStyles';
 import React, {useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={ink:'#2C2C2C',mocha:'#7A655B',muted:'#766B65',white:'#FFFFFF',border:'#EBE5DF',soft:'#F3EDE7',green:'#26734D',red:'#B24149'};
+const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',white:'#FFFFFF',border:'#D6D3C8',soft:'#E9F1E9',green:'#26734D',red:'#B24149'};
 const digits=n=>Number(n||0).toLocaleString('pt-BR');
 export default function VipClub(){
   const [config,setConfig]=useState(null);
@@ -137,7 +138,7 @@ export default function VipClub(){
     {!!error&&<Text style={s.error}>{error}</Text>}
   </View>;
 }
-const s=StyleSheet.create({
+const s=calmStyles({
   wrap:{gap:14,marginBottom:10},
   heading:{flexDirection:'row',alignItems:'center',gap:10},
   title:{color:C.ink,fontSize:19,fontWeight:'700'},
@@ -146,7 +147,7 @@ const s=StyleSheet.create({
   tier:{color:C.ink,fontSize:32,fontWeight:'700'},
   text:{color:C.muted,fontSize:13,lineHeight:21,marginBottom:7},
   small:{fontSize:11,lineHeight:18,color:C.muted},
-  bar:{height:9,borderRadius:5,overflow:'hidden',backgroundColor:'#D8CDC2',marginVertical:12},
+  bar:{height:9,borderRadius:5,overflow:'hidden',backgroundColor:'#D6D3C8',marginVertical:12},
   barFill:{backgroundColor:C.mocha,height:9},
   benefits:{backgroundColor:C.white,borderRadius:15,borderWidth:1,borderColor:C.border,padding:17,gap:12},
   section:{backgroundColor:C.white,borderRadius:15,borderWidth:1,borderColor:C.border,padding:17},
