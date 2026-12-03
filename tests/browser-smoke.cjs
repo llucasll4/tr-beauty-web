@@ -203,7 +203,7 @@ async function mockSupabase(page, role) {
             id:'00000000-0000-4000-8000-000000000'+String(500+i),
             title:'Inspiração teste '+(i+1),caption:'Foto fictícia de teste',
             image_path:'works/test-'+(i+1)+'.png',extra_image_paths:[],like_count:0,
-            service_id:testServices[0].id,sort_order:i,created_at:new Date(Date.UTC(2026,0,20-i)).toISOString(),
+            service_id:testServices[i%2].id,sort_order:i,created_at:new Date(Date.UTC(2026,0,20-i)).toISOString(),
           })):[];
           break;
         case 'notifications':
@@ -400,6 +400,28 @@ async function main() {
         await page.getByRole('button',{name:'Galeria',exact:true}).last().click();
         await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
         assert.equal(galleryReads,1,'Reopening gallery must reuse short-lived public cache');
+      });
+    await testPage(browser,baseUrl,'gallery-compact-service-filter',
+      {viewport:{width:320,height:640},isMobile:true,hasTouch:true,testRole:'gallery'},
+      async page=>{
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        await page.getByRole('button',{name:'Galeria',exact:true}).last().click();
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
+        const filter=page.getByRole('button',{name:'Filtrar publicações',exact:true});
+        assert.equal(await page.getByRole('button',{name:'Filtrar: Alongamento',exact:true}).count(),0);
+        const rect=await filter.boundingBox();
+        assert(rect&&rect.width>=44&&rect.height>=44,'Filter must have a mobile touch target');
+        await filter.click();
+        await page.getByRole('button',{name:'Filtrar: Alongamento',exact:true}).click();
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 2',exact:true}).waitFor({state:'visible'});
+        assert.equal(await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).count(),0);
+        assert.equal(await page.getByRole('button',{name:'Filtrar: Alongamento',exact:true}).count(),0);
+        await page.getByRole('button',{name:'Remover filtro de serviço',exact:true}).click();
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
+        await filter.click();
+        await page.getByRole('button',{name:'Fechar filtros',exact:true}).click();
+        assert.equal(await page.getByRole('button',{name:'Filtrar: Alongamento',exact:true}).count(),0);
+        await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
       });
     // Accessibility regression: small mobile viewports, touch targets and selected navigation.
     await testPage(browser,baseUrl,'mobile-a11y-320',
