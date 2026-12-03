@@ -1,9 +1,8 @@
-import {calmStyles} from './theme/calmStyles';
 import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
-const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',white:'#FFFFFF',border:'#D6D3C8',soft:'#E9F1E9',green:'#26734D'};
+const C={ink:'#2C2C2C',mocha:'#7A655B',muted:'#766B65',white:'#FFFFFF',border:'#EBE5DF',soft:'#F3EDE7',green:'#26734D'};
 function Stat({icon,label,value}){
   return <View style={s.stat}>
     <Ionicons name={icon} color={C.mocha} size={21}/>
@@ -75,7 +74,7 @@ export default function AdminWhatsApp(){
     {!!checkedAt&&<Text style={s.foot}>Atualizado às {checkedAt.toLocaleTimeString('pt-BR')}.</Text>}
   </View>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
   wrap:{gap:15},heading:{flexDirection:'row',alignItems:'center',gap:11},
   title:{fontSize:20,fontWeight:'700',color:C.ink},helper:{fontSize:12,color:C.muted,lineHeight:19},
   reload:{padding:10,borderWidth:1,borderColor:C.border,borderRadius:10},

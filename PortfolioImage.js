@@ -2,7 +2,7 @@ import React,{memo,useEffect,useRef,useState} from 'react';
 import {Image,Platform,View,Text} from 'react-native';
 
 const base={width:'100%',height:'100%',position:'absolute',top:0,left:0};
-const fallback={justifyContent:'center',alignItems:'center',backgroundColor:'#E9F1E9'};
+const fallback={justifyContent:'center',alignItems:'center',backgroundColor:'#F2ECE6'};
 function WebImage({uri,style,resizeMode,label,eager}){
   const host=useRef(null);
   const [visible,setVisible]=useState(eager);
@@ -25,7 +25,7 @@ function WebImage({uri,style,resizeMode,label,eager}){
         fetchPriority:eager?'high':'auto',draggable:false,onError:()=>setFailed(true),
         style:{...base,objectFit:resizeMode==='contain'?'contain':'cover',display:'block'}
       }):null)}
-    {(failed||!uri)&&<Text style={{color:'#526358',fontSize:12}}>Foto indisponível</Text>}
+    {(failed||!uri)&&<Text style={{color:'#756B65',fontSize:12}}>Foto indisponível</Text>}
   </View>;
 }
 export default memo(function PortfolioImage({uri,style,resizeMode='cover',label,eager=false}){

@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Image, Linking, StyleSheet, Text,
@@ -8,8 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 
 const C = {
-  white: '#FFFFFF', ink: '#17392C', mocha: '#0F5132',
-  muted: '#526358', nude: '#D6D3C8', bg: '#FAF9F4',
+  white: '#FFFFFF', ink: '#2C2C2C', mocha: '#7A655B',
+  muted: '#8E8E93', nude: '#EBE5DF', bg: '#FDFBF7',
   green: '#247047', red: '#B42318',
 };
 const PAGE_SIZE = 40;
@@ -292,7 +291,7 @@ export default function AdminClients() {
   );
 }
 
-const s = calmStyles({
+const s = StyleSheet.create({
   root: { paddingBottom: 20 },
   title: { fontSize: 21, fontWeight: '700', color: C.ink },
   subtitle: { fontSize: 12, color: C.muted, marginTop: 5, marginBottom: 15 },

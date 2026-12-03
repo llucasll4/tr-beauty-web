@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity,
@@ -10,9 +9,9 @@ import AdminReceipts from './AdminReceipts';
 import AdminOperationalMetrics from './AdminOperationalMetrics';
 
 const C = {
-  ink: '#17392C', mocha: '#0F5132', white: '#FFFFFF',
-  border: '#D6D3C8', muted: '#526358', soft: '#E9F1E9',
-  bg: '#FAF9F4', green: '#276749', warning: '#9A6317',
+  ink: '#2C2C2C', mocha: '#7A655B', white: '#FFFFFF',
+  border: '#E6DDD5', muted: '#756B65', soft: '#F2ECE6',
+  bg: '#F4F5F7', green: '#276749', warning: '#9A6317',
 };
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -269,7 +268,7 @@ export default function FinancialDashboard({userId}) {
   );
 }
 
-const s = calmStyles({
+const s = StyleSheet.create({
   root: { width: '100%', maxWidth: 1060, alignSelf: 'center', paddingBottom: 35 },
   heading: { flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 },
   title: { fontSize: 23, fontWeight: '700', color: C.ink },

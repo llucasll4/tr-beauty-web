@@ -1,10 +1,9 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const C={ink:'#17392C',mocha:'#0F5132',muted:'#526358',border:'#D6D3C8',
-  soft:'#E9F1E9',red:'#AF3441',redBg:'#FFF0F1',amber:'#98610C',amberBg:'#FFF6E3',
+const C={ink:'#2C2C2C',mocha:'#7A655B',muted:'#756B65',border:'#E7DDD6',
+  soft:'#F3EDE7',red:'#AF3441',redBg:'#FFF0F1',amber:'#98610C',amberBg:'#FFF6E3',
   green:'#207148',white:'#FFFFFF'};
 const types={
   client_cancelled:{label:'URGENTE · CANCELAMENTO',icon:'alert-circle-outline',color:C.red,bg:C.redBg,rank:0},
@@ -214,8 +213,8 @@ export default function AdminNotifications({
     </ScrollView>
   </View>;
 }
-const s=calmStyles({
- root:{flex:1,backgroundColor:'#FAF9F4'},
+const s=StyleSheet.create({
+ root:{flex:1,backgroundColor:'#FAF8F5'},
  header:{backgroundColor:C.white,borderBottomWidth:1,borderBottomColor:C.border,
   padding:17,flexDirection:'row',gap:12,alignItems:'center'},
  back:{width:42,height:42,borderRadius:12,borderWidth:1,borderColor:C.border,
@@ -268,7 +267,7 @@ const s=calmStyles({
   borderColor:C.border,padding:17,flexDirection:'row',alignItems:'center',gap:10},
  caughtUpText:{color:C.muted,fontSize:12,flex:1,lineHeight:19},
  readSection:{marginTop:20,padding:14,borderRadius:14,
-  backgroundColor:'#E9F1E9',borderWidth:1,borderColor:C.border},
+  backgroundColor:'#F4EFEA',borderWidth:1,borderColor:C.border},
  readToggle:{flexDirection:'row',justifyContent:'space-between',
   alignItems:'center',gap:9,minHeight:30},
  readHeading:{fontWeight:'700',fontSize:15,color:C.muted},

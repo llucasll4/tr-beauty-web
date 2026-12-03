@@ -1,10 +1,9 @@
-import {calmStyles} from './theme/calmStyles';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
-const C={ink:'#0F5132',mocha:'#0F5132',muted:'#526358',white:'#FFFFFF',soft:'#E9F1E9',border:'#D6D3C8',green:'#26704B',red:'#A52936'};
+const C={ink:'#402816',mocha:'#7A655B',muted:'#756B65',white:'#FFFFFF',soft:'#F2ECE6',border:'#E6DDD5',green:'#26704B',red:'#A52936'};
 const today=()=>{
  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  const get=k=>p.find(x=>x.type===k)?.value;
@@ -175,7 +174,7 @@ export default function AdminIntelligentManagement({onBack}){
    <Button label="Voltar às configurações" onPress={onBack}/>
  </View>;
 }
-const s=calmStyles({
+const s=StyleSheet.create({
  card:{backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:15,padding:15,gap:11,marginVertical:6},
  subcard:{backgroundColor:C.soft,borderRadius:11,padding:12,gap:8},
  heading:{fontSize:14,fontWeight:'700',color:C.ink},title:{fontSize:20,fontWeight:'800',color:C.ink},

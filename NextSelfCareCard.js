@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,12 +6,12 @@ import { supabase } from './supabase';
 // Usa a mesma paleta da Home: fundo claro, nude, mocha e grafite.
 const C = {
   white: '#FFFFFF',
-  ink: '#17392C',
-  mocha: '#0F5132',
-  muted: '#526358',
-  nude: '#B7D9C1',
-  border: '#D6D3C8',
-  gold: '#38694D',
+  ink: '#2C2C2C',
+  mocha: '#665043',
+  muted: '#756B65',
+  nude: '#EBE3D9',
+  border: '#E0D8CF',
+  gold: '#A97D48',
   confirmed: '#356748',
 };
 
@@ -141,7 +140,7 @@ export default function NextSelfCareCard({ userId, onOpenAppointments, refreshSi
   </TouchableOpacity>;
 }
 
-const s = calmStyles({
+const s = StyleSheet.create({
   card: {
     backgroundColor: C.white,
     borderColor: C.border,

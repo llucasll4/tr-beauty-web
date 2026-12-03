@@ -1,4 +1,3 @@
-import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, StyleSheet, Text,
@@ -230,7 +229,7 @@ export default function AdminCalendar() {
   );
 }
 
-const s = calmStyles({
+const s = StyleSheet.create({
   root: { paddingTop: 8, paddingBottom: 16 },
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   title: { fontSize: 21, fontWeight: '700', color: C.ink },
