@@ -1,9 +1,10 @@
+import {calmStyles} from './theme/calmStyles';
 import React from 'react';
 import {Linking,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 
-const C={ink:'#30231E',brown:'#402816',mocha:'#7A655B',
-  soft:'#F9F5F0',border:'#E8DED4',white:'#FFFFFF'};
+const C={ink:'#17392C',brown:'#0F5132',mocha:'#0F5132',
+  soft:'#FAF9F4',border:'#D6D3C8',white:'#FFFFFF'};
 function Section({title,children}){
   return <View style={s.section}>
     <Text style={s.heading}>{title}</Text>
@@ -95,7 +96,7 @@ export default function PrivacyNotice({visible=false,onClose=()=>{}}){
     </View>
   </Modal>;
 }
-const s=StyleSheet.create({
+const s=calmStyles({
   overlay:{flex:1,backgroundColor:'rgba(23,17,13,.62)',alignItems:'center',
     justifyContent:'center',padding:14},
   dialog:{backgroundColor:C.white,borderRadius:19,width:'100%',maxWidth:640,

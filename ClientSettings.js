@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Image, Linking, Modal, ScrollView, StyleSheet, Switch,
@@ -60,8 +61,8 @@ function ToggleRow({icon,label,detail,value,onChange,disabled=false}) {
       {!!detail&&<Text style={s.rowSubtitle}>{detail}</Text>}
     </View>
     <Switch accessibilityLabel={label} value={!!value} onValueChange={onChange}
-      disabled={disabled} trackColor={{false:'#D7D2CD',true:'#B3957A'}}
-      thumbColor={C.white} ios_backgroundColor="#D7D2CD"/>
+      disabled={disabled} trackColor={{false:'#D6D3C8',true:'#B7D9C1'}}
+      thumbColor={C.white} ios_backgroundColor="#D6D3C8"/>
   </View>;
 }
 
@@ -465,7 +466,7 @@ export default function ClientSettings({
   </View>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   root:{flex:1,backgroundColor:C.background},
   scroll:{paddingBottom:38,paddingHorizontal:17,maxWidth:620,width:'100%',alignSelf:'center'},
   header:{minHeight:73,flexDirection:'row',alignItems:'center',gap:9,
@@ -484,11 +485,11 @@ const s=StyleSheet.create({
   identitySub:{fontSize:12,color:C.mocha,marginTop:5,lineHeight:18},
   section:{backgroundColor:C.white,borderRadius:18,borderWidth:1,borderColor:C.border,
     paddingHorizontal:17,paddingTop:14,paddingBottom:3,marginBottom:16,
-    shadowColor:'#543F34',shadowOpacity:.05,shadowRadius:7,
+    shadowColor:'#0F5132',shadowOpacity:.05,shadowRadius:7,
     shadowOffset:{width:0,height:3},elevation:1},
   sectionTitle:{fontSize:15,fontWeight:'800',color:C.ink,marginBottom:6,letterSpacing:.15},
   row:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:13,
-    borderBottomWidth:1,borderBottomColor:'#F2ECE6',minHeight:60},
+    borderBottomWidth:1,borderBottomColor:'#E9F1E9',minHeight:60},
   rowTitle:{fontSize:14,fontWeight:'600',color:C.ink},
   rowSubtitle:{fontSize:11,color:C.muted,marginTop:5,lineHeight:16},
   rowValue:{fontSize:11,color:C.mocha,flexShrink:1,maxWidth:120,textAlign:'right'},

@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useState } from 'react';
 
 import {
@@ -19,11 +20,11 @@ import { formatBrazilMobile, normalizeBrazilMobile } from './phoneUtils';
 
 // Cores oficiais da TR Beauty Concept
 const C = {
-  bg: '#FDFBF7',
-  ink: '#2C2C2C',
-  mocha: '#7A655B',
-  border: '#EBE5DF',
-  muted: '#8E8E93'
+  bg: '#FAF9F4',
+  ink: '#17392C',
+  mocha: '#0F5132',
+  border: '#D6D3C8',
+  muted: '#526358'
 };
 
 // URL de retorno após autenticação
@@ -607,7 +608,7 @@ export default function AuthScreen({
 }
 
 // ESTILOS
-const s = StyleSheet.create({
+const s = calmStyles({
   safe: {
     flex: 1,
     backgroundColor: C.bg

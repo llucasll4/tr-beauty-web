@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useState } from 'react';
 import {
   ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text,
@@ -8,8 +9,8 @@ import { supabase } from './supabase';
 import { formatBrazilMobile, normalizeBrazilMobile } from './phoneUtils';
 
 const C = {
-  bg:'#FDFBF7', white:'#FFFFFF', ink:'#2C2C2C',
-  mocha:'#7A655B', muted:'#766B65', border:'#EBE5DF', red:'#B24149',
+  bg:'#FAF9F4', white:'#FFFFFF', ink:'#17392C',
+  mocha:'#0F5132', muted:'#526358', border:'#D6D3C8', red:'#B24149',
 };
 
 // Existing accounts (including sign-in through Google) can provide the
@@ -91,7 +92,7 @@ export default function CompletePhoneScreen({ user, onSaved, onLogout }) {
   </SafeAreaView>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   root:{flex:1,backgroundColor:C.bg},
   page:{padding:24,paddingVertical:40,flexGrow:1,justifyContent:'center',
     maxWidth:520,width:'100%',alignSelf:'center'},
