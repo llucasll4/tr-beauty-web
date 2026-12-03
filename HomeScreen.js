@@ -134,7 +134,7 @@ export default function HomeScreen({
             <Text style={styles.guestCardTitle}>Seu momento de cuidado começa aqui</Text>
           </View>
           <Text style={styles.guestCardText}>Conheça nossos serviços, inspire-se nos trabalhos do estúdio e escolha seu próximo horário.</Text>
-          <TouchableOpacity style={styles.guestCardButton} accessibilityRole="button"
+          <TouchableOpacity style={styles.guestCardButton} accessibilityRole="button" accessibilityLabel="Entrar ou criar conta"
             onPress={() => onRequestAuth('Home')}>
             <Text style={styles.guestCardButtonText}>Entrar ou criar conta</Text>
             <Ionicons name="arrow-forward-outline" size={16} color={colors.white}/>
