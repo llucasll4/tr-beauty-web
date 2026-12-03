@@ -490,6 +490,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
   const {width} = useWindowDimensions();
   const [mode,setMode] = useState('feed');
   const [filter,setFilter] = useState('all');
+  const [filterOpen,setFilterOpen] = useState(false);
   const [search,setSearch] = useState('');
   const [saved,setSaved] = useState(() => userId?[]:readSaved(null));
   const [liked,setLiked] = useState([]);
@@ -510,6 +511,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
   const categories = useMemo(() => services.filter(s => photos.some(p => p.service_id === s.id)), [services,photos]);
   const visible=useMemo(()=>{const term=normalize(search.trim());const names=new Map(services.map(s=>[s.id,s.name]));const favorites=new Set(saved);return ordered.filter(p=>(filter==='all'||p.service_id===filter)&&(mode!=='saved'||favorites.has(p.id))&&(!term||normalize([p.title,p.caption,names.get(p.service_id)||'Nail design'].join(' ')).includes(term)));},[ordered,filter,mode,saved,search,services]);
   useEffect(() => { setLimit(PAGE_SIZE); }, [mode,filter,search,sort]);
+  useEffect(()=>{if(!loading&&!error&&filter!=='all'&&!categories.some(c=>c.id===filter))setFilter('all');},[categories,filter,loading,error]);
   useEffect(()=>{setCounts({});},[photos]);
   useEffect(() => {
     if (!requested || loading || error) return;
@@ -620,21 +622,25 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
       <Ionicons name="search-outline" size={21} color={C.mocha}/>
       <TextInput value={search} onChangeText={setSearch} placeholder="Buscar cor, estilo ou serviço"
         placeholderTextColor={C.muted} accessibilityLabel="Buscar inspirações" style={social.searchInput}/>
-      {!!search && <TouchableOpacity onPress={()=>setSearch('')} accessibilityRole="button" accessibilityLabel="Limpar busca"><Ionicons name="close-circle" size={21} color={C.mocha}/></TouchableOpacity>}
+      {!!search && <TouchableOpacity onPress={()=>setSearch('')} accessibilityRole="button" accessibilityLabel="Limpar busca" style={social.searchClear}><Ionicons name="close-circle" size={21} color={C.mocha}/></TouchableOpacity>}
+      <View style={social.searchDivider}/>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filtrar publicações"
+        accessibilityHint={filter==='all'?'Escolher tipo de serviço':'Filtro ativo: '+nameOf(filter)}
+        accessibilityState={{expanded:filterOpen,selected:filter!=='all'}}
+        style={[social.filterButton,filter!=='all'&&social.filterButtonActive]} onPress={()=>setFilterOpen(true)}>
+        <Ionicons name="options-outline" size={23} color={filter!=='all'?C.white:C.mocha}/>
+      </TouchableOpacity>
     </View>
+    {filter!=='all'&&<View style={social.activeFilterRow}>
+      <Text style={social.activeFilterText} numberOfLines={1}>{nameOf(filter)}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remover filtro de serviço" onPress={()=>setFilter('all')} style={social.activeFilterClear}><Ionicons name="close" size={17} color={C.mocha}/></TouchableOpacity>
+    </View>}
     <View style={social.tabs}>
       {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','bookmark-outline','Favoritos']].map(([key,icon,label])=>
         <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
           <Ionicons name={icon} size={19} color={mode===key?C.white:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.white}]}>{label}</Text>
         </TouchableOpacity>)}
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={social.filters}>
-      {[{id:'all',name:'Todos'},...categories].map(item=>
-        <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityState={{selected:filter===item.id}}
-          style={[s.chip,filter===item.id&&s.chipActive]} onPress={()=>setFilter(item.id)}>
-          <Text style={[s.chipText,filter===item.id&&s.chipTextActive]}>{item.name}</Text>
-        </TouchableOpacity>)}
-    </ScrollView>
     <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
       {[['recent','Mais recentes'],['popular','Mais curtidas']].map(([key,label])=><TouchableOpacity key={key} accessibilityRole="button" accessibilityState={{selected:sort===key}} style={[s.chip,sort===key&&s.chipActive]} onPress={()=>setSort(key)}><Text style={[s.chipText,sort===key&&s.chipTextActive]}>{label}</Text></TouchableOpacity>)}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Atualizar publicações" onPress={refresh} style={s.chip}><Ionicons name="refresh" size={17} color={C.mocha}/></TouchableOpacity>
@@ -660,6 +666,33 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
           </View>)}
       </View>}
     {!loading&&!error&&visible.length>limit&&<TouchableOpacity style={social.more} onPress={()=>setLimit(n=>n+PAGE_SIZE)}><Text style={s.outlineText}>Ver mais inspirações</Text></TouchableOpacity>}
+    {filterOpen&&<Modal visible transparent animationType="fade" onRequestClose={()=>setFilterOpen(false)}>
+      <View style={social.filterBackdrop}>
+        <TouchableOpacity style={StyleSheet.absoluteFillObject} accessibilityRole="button" accessibilityLabel="Fechar filtro" onPress={()=>setFilterOpen(false)}/>
+        <View style={social.filterSheet} accessibilityViewIsModal>
+          <View style={social.filterHeader}>
+            <View style={{flex:1,minWidth:0}}>
+              <Text style={social.filterHeading}>Filtrar publicações</Text>
+              <Text style={social.muted}>Escolha o serviço que deseja explorar.</Text>
+            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar filtros" onPress={()=>setFilterOpen(false)} style={social.action}>
+              <Ionicons name="close" size={24} color={C.mocha}/>
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={social.filterList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+            {[{id:'all',name:'Todos os serviços'},...categories].map(item=>{
+              const active=filter===item.id;
+              return <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={'Filtrar: '+item.name}
+                accessibilityState={{selected:active}} onPress={()=>{setFilter(item.id);setFilterOpen(false);}}
+                style={[social.filterOption,active&&social.filterOptionActive]}>
+                <Text style={[social.filterOptionText,active&&{fontWeight:'700'}]}>{item.name}</Text>
+                <Ionicons name={active?'checkmark-circle':'ellipse-outline'} size={21} color={C.mocha}/>
+              </TouchableOpacity>;
+            })}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>}
     {selected&&<Modal visible animationType="fade" onRequestClose={()=>setSelected(null)} transparent>
       <View style={social.backdrop}><View style={social.modal}>
         <View style={social.modalHeader}><Text style={social.studio}>Inspiração TR Beauty</Text><TouchableOpacity onPress={()=>setSelected(null)} accessibilityRole="button" accessibilityLabel="Fechar inspiração" style={social.action}><Ionicons name="close" size={25} color={C.ink}/></TouchableOpacity></View>
@@ -679,7 +712,21 @@ const social = calmStyles({
   tabs:{flexDirection:'row',borderBottomColor:C.border,borderBottomWidth:1,marginBottom:12},
   tab:{flex:1,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6,paddingVertical:13,borderBottomWidth:2,borderBottomColor:'transparent'},
   tabActive:{backgroundColor:C.mocha,borderBottomColor:C.mocha,borderRadius:12},tabText:{fontSize:12,fontWeight:'700',color:C.mocha},
-  filters:{gap:8,paddingBottom:15,alignItems:'center'},
+  searchClear:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},
+  searchDivider:{width:1,height:24,backgroundColor:C.border},
+  filterButton:{width:44,minHeight:44,borderRadius:22,alignItems:'center',justifyContent:'center',marginVertical:3},
+  filterButtonActive:{backgroundColor:C.mocha},
+  activeFilterRow:{alignSelf:'flex-start',maxWidth:'100%',flexDirection:'row',alignItems:'center',backgroundColor:C.soft,borderRadius:22,marginTop:-6,marginBottom:10,paddingLeft:13},
+  activeFilterText:{color:C.mocha,fontSize:12,fontWeight:'600',flexShrink:1},
+  activeFilterClear:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},
+  filterBackdrop:{flex:1,backgroundColor:'rgba(23,57,44,0.40)',justifyContent:'center',alignItems:'center',padding:16},
+  filterSheet:{width:'100%',maxWidth:420,maxHeight:'80%',borderRadius:24,backgroundColor:C.bg,borderWidth:1,borderColor:C.border,padding:16},
+  filterHeader:{flexDirection:'row',alignItems:'center',gap:8,paddingBottom:12},
+  filterHeading:{fontSize:22,fontWeight:'500',color:C.mocha,marginBottom:5},
+  filterList:{flexGrow:0,minHeight:0},
+  filterOption:{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,borderRadius:14,paddingHorizontal:13,paddingVertical:12,marginBottom:6,backgroundColor:C.white,borderWidth:1,borderColor:C.border},
+  filterOptionActive:{backgroundColor:'#B7D9C1',borderColor:C.mocha},
+  filterOptionText:{fontSize:14,color:C.ink,flex:1},
   muted:{fontSize:12,lineHeight:18,color:C.muted},
   feed:{alignItems:'center',gap:18},post:{width:'100%',maxWidth:560,backgroundColor:C.white,borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:C.border},
   postHeader:{flexDirection:'row',alignItems:'center',gap:10,padding:12},
