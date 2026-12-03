@@ -625,7 +625,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
     <View style={social.tabs}>
       {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','bookmark-outline','Favoritos']].map(([key,icon,label])=>
         <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
-          <Ionicons name={icon} size={19} color={mode===key?C.ink:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.ink}]}>{label}</Text>
+          <Ionicons name={icon} size={19} color={mode===key?C.white:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.white}]}>{label}</Text>
         </TouchableOpacity>)}
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={social.filters}>
@@ -678,7 +678,7 @@ const social = calmStyles({
   searchInput:{flex:1,minWidth:0,paddingVertical:13,color:C.ink,fontSize:14},
   tabs:{flexDirection:'row',borderBottomColor:C.border,borderBottomWidth:1,marginBottom:12},
   tab:{flex:1,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6,paddingVertical:13,borderBottomWidth:2,borderBottomColor:'transparent'},
-  tabActive:{borderBottomColor:C.mocha},tabText:{fontSize:12,fontWeight:'700',color:C.mocha},
+  tabActive:{backgroundColor:C.mocha,borderBottomColor:C.mocha,borderRadius:12},tabText:{fontSize:12,fontWeight:'700',color:C.mocha},
   filters:{gap:8,paddingBottom:15,alignItems:'center'},
   muted:{fontSize:12,lineHeight:18,color:C.muted},
   feed:{alignItems:'center',gap:18},post:{width:'100%',maxWidth:560,backgroundColor:C.white,borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:C.border},

@@ -87,7 +87,7 @@ export default function HomeScreen({
           <TouchableOpacity style={styles.guestCardButton} onPress={() => setCurrentScreen('Admin')}
             accessibilityRole="button">
             <Text style={styles.guestCardButtonText}>Abrir painel Admin</Text>
-            <Ionicons name="arrow-forward-outline" size={16} color={colors.mocha}/>
+            <Ionicons name="arrow-forward-outline" size={16} color={colors.white}/>
           </TouchableOpacity>
         </View>
       ) : user ? <View>
@@ -137,7 +137,7 @@ export default function HomeScreen({
           <TouchableOpacity style={styles.guestCardButton} accessibilityRole="button"
             onPress={() => onRequestAuth('Home')}>
             <Text style={styles.guestCardButtonText}>Entrar ou criar conta</Text>
-            <Ionicons name="arrow-forward-outline" size={16} color={colors.mocha}/>
+            <Ionicons name="arrow-forward-outline" size={16} color={colors.white}/>
           </TouchableOpacity>
         </View>
       )}
@@ -243,7 +243,7 @@ export default function HomeScreen({
           style={[styles.guestCardButton, styles.homeNailBookButton]}>
           <Ionicons name="images-outline" size={20} color={colors.mocha}/>
           <Text style={styles.guestCardButtonText}>Meu Nail Book 💅</Text>
-          <Ionicons name="arrow-forward-outline" size={16} color={colors.mocha}/>
+          <Ionicons name="arrow-forward-outline" size={16} color={colors.white}/>
         </TouchableOpacity>
       )}
       {user && <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>

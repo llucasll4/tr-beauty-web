@@ -627,7 +627,7 @@ const s = calmStyles({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: C.border,
+    backgroundColor: '#B7D9C1',
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
@@ -666,7 +666,7 @@ const s = calmStyles({
   },
 
   button: {
-    backgroundColor: C.ink,
+    backgroundColor: C.mocha,
     paddingVertical: 15,
     borderRadius: 12,
     flexDirection: 'row',
