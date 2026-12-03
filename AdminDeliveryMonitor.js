@@ -1,11 +1,12 @@
+import {calmStyles} from './theme/calmStyles';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
 const C={
-  ink:'#30231E', mocha:'#7A655B', muted:'#756B65',
-  border:'#E8DED4', soft:'#F5EFE8', white:'#FFFFFF',
+  ink:'#17392C', mocha:'#0F5132', muted:'#526358',
+  border:'#D6D3C8', soft:'#E9F1E9', white:'#FFFFFF',
   green:'#26734D', red:'#AE3E49', paleRed:'#FFF1F2',
 };
 const EVENTS={
@@ -174,7 +175,7 @@ export default function AdminDeliveryMonitor({onBack}){
   </View>;
 }
 
-const s=StyleSheet.create({
+const s=calmStyles({
   root:{gap:12,paddingBottom:26},
   header:{flexDirection:'row',gap:11,alignItems:'center',marginBottom:8},
   title:{fontSize:21,fontWeight:'700',color:C.ink},
