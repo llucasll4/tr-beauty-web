@@ -1,11 +1,12 @@
+import {calmStyles} from './theme/calmStyles';
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 
 const C={
-  white:'#FFFFFF',ink:'#30231E',mocha:'#665043',muted:'#756B65',
-  nude:'#EBE3D9',border:'#E0D8CF',gold:'#A97D48',
+  white:'#FFFFFF',ink:'#17392C',mocha:'#0F5132',muted:'#526358',
+  nude:'#B7D9C1',border:'#D6D3C8',gold:'#38694D',
 };
 const DAY=86400000;
 const dateLabel=new Intl.DateTimeFormat('pt-BR',{
@@ -100,7 +101,7 @@ export default function ClientMaintenanceSuggestion({userId,refreshSignal=0,onSt
     </TouchableOpacity>
   </View>;
 }
-const s=StyleSheet.create({
+const s=calmStyles({
   card:{backgroundColor:C.white,borderWidth:1,borderColor:C.border,borderRadius:17,
     padding:17,marginBottom:18,gap:11},
   heading:{flexDirection:'row',alignItems:'center',gap:11},
