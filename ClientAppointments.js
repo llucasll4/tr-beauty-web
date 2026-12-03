@@ -1,3 +1,4 @@
+import {calmStyles} from './theme/calmStyles';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View,
@@ -8,9 +9,9 @@ import ClientReschedule from './ClientReschedule';
 import {ClientReview,ClientWaitlist} from './IntelligentManagement';
 
 const C = {
-  bg: '#FDFBF7', white: '#FFFFFF', ink: '#2C2C2C',
-  mocha: '#7A655B', muted: '#756B65', border: '#E6DDD5',
-  soft: '#F2ECE6', green: '#26704B', red: '#A73F46',
+  bg: '#FAF9F4', white: '#FFFFFF', ink: '#17392C',
+  mocha: '#0F5132', muted: '#526358', border: '#D6D3C8',
+  soft: '#E9F1E9', green: '#26704B', red: '#A73F46',
 };
 const LABELS = {
   pending: 'Aguardando confirmação',
@@ -245,7 +246,7 @@ export default function ClientAppointments({ userId, onNewBooking, onWaitlistBoo
   );
 }
 
-const s = StyleSheet.create({
+const s = calmStyles({
   root: { flex: 1, backgroundColor: C.bg },
   header: { backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border,
     paddingHorizontal: 24, paddingVertical: 19, flexDirection: 'row', alignItems: 'center', gap: 14 },
