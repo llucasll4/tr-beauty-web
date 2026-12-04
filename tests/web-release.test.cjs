@@ -35,6 +35,9 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/works\/variants\/d95f78f4-a68b-4ac6-83d1-47a1823cabfd\/feed\.webp/);
     assert.match(landing,/aria-label="Foto anterior"/);
     assert.match(landing,/aria-label="Próxima foto"/);
+    assert.match(landing,/aria-label="Pausar movimento automático"/);
+    assert.match(landing,/border-top:2px solid #fff/);
+    assert.match(landing,/AUTOPLAY_DELAY=4000/);
     assert.match(landing,/rest\/v1\/portfolio_photos/);
     const portrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-banner-1600.webp'));
     assert.equal(portrait.toString('ascii',0,4),'RIFF');

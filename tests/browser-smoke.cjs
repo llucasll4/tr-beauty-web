@@ -485,11 +485,41 @@ async function main() {
         assert.equal(await section.locator('.portfolio-slide:not([hidden])').count(),6);
         assert.equal(await section.locator('.portfolio-link').isVisible(),false);
         const geometry=await page.evaluate(()=>{const hero=document.querySelector('.editorial-stage').getBoundingClientRect(),rail=document.querySelector('.portfolio-rail').getBoundingClientRect(),slide=document.querySelector('.portfolio-slide').getBoundingClientRect();return {gap:rail.top-hero.bottom,rail:rail.width,slide:slide.width};});
-        assert(Math.abs(geometry.gap)<=1,'Photos immediately below hero');
+        assert(Math.abs(geometry.gap-2)<=1,'Only a fine white separator below hero');
+        assert.equal(await section.evaluate(e=>getComputedStyle(e).borderTopColor),'rgb(255, 255, 255)');
         assert(Math.abs(geometry.rail-viewport.width)<=1,'Full-bleed rail');
         assert(Math.abs(geometry.slide-viewport.width*(viewport.width>=760?.25:.72))<=2,'Responsive photo width');
         await section.getByRole('button',{name:'Próxima foto',exact:true}).click();
         await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft>10);
+      });
+    }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'portfolio-autoplay-'+viewport.width,{viewport,hasTouch:viewport.width<760,reducedMotion:'no-preference'},async page=>{
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
+        await page.goto(baseUrl);
+        const section=page.locator('#public-portfolio');await section.scrollIntoViewIfNeeded();
+        await page.mouse.move(0,0);
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-slide:not([hidden])').length===6);
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft>10,{},{timeout:10000});
+        const pause=section.getByRole('button',{name:'Pausar movimento automático',exact:true});
+        await pause.click();
+        await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).waitFor({state:'visible'});
+        await page.mouse.move(0,0);
+        await page.evaluate(()=>document.activeElement?.blur());
+        await page.waitForTimeout(850);
+        const paused=await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft);
+        await page.waitForTimeout(4700);
+        assert.equal(await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft),paused,'Explicit pause stops autoplay');
+        await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).click();
+        await page.mouse.move(0,0);
+        await page.evaluate(()=>document.activeElement?.blur());
+        await page.waitForFunction(x=>Math.abs(document.querySelector('.portfolio-rail').scrollLeft-x)>10,paused,{timeout:10000});
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await page.waitForTimeout(850);
+        const reduced=await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft);
+        assert.equal(await section.locator('[data-playback]').isVisible(),false);
+        await page.waitForTimeout(4700);
+        assert.equal(await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft),reduced,'Reduced motion preference disables autoplay');
       });
     }
     await testPage(browser,baseUrl,'legacy-home-links',
