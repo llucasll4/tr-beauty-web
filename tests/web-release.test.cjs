@@ -15,6 +15,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.mkdirSync(path.join(tmp,'assets','public'),{recursive:true});
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-1600.webp'),path.join(tmp,'assets','public','thalita-banner-1600.webp'));
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-hq.avif'),path.join(tmp,'assets','public','thalita-banner-hq.avif'));
+    fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-portrait.webp'),path.join(tmp,'assets','public','thalita-portrait.webp'));
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
@@ -40,6 +41,13 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/SPEED=42/);
     assert.match(landing,/RESUME_DELAY=2500/);
     assert.match(landing,/id="nossos-servicos"/);
+    assert.match(landing,/id="nossa-profissional"/);
+    assert(landing.indexOf('id="nossos-servicos"')<landing.indexOf('id="nossa-profissional"'));
+    assert.match(landing,/Cuidado feito<br><em>por quem ama\.<\/em>/);
+    assert.match(landing,/class="artist-book" href="\/app\?agendar=1"/);
+    assert.match(landing,/<img src="\/studio\/thalita-portrait\.webp" width="676" height="720"/);
+    const artistPortrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-portrait.webp'));
+    assert.equal(require('node:crypto').createHash('sha1').update(Buffer.from('blob '+artistPortrait.length+'\0')).update(artistPortrait).digest('hex'),'d70e220493dcda3f21e732bc33fee97c1aae51d1');
     assert.equal((landing.match(/<details class="care-menu-item">/g)||[]).length,3);
     assert.match(landing,/Um ritual\.<br><em>Infinitas formas\.<\/em>/);
     assert.match(landing,/class="care-menu-all" href="\/app\?agendar=1"/);

@@ -555,6 +555,22 @@ async function main() {
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'studio-artist-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        await page.goto(baseUrl);
+        const artist=page.locator('#nossa-profissional');await artist.scrollIntoViewIfNeeded();
+        await artist.getByRole('heading',{name:'Cuidado feito por quem ama.'}).waitFor({state:'visible'});
+        assert(await artist.getByRole('heading',{name:/Thalita/}).isVisible());
+        await page.waitForFunction(()=>document.querySelector('.artist-portrait img')?.naturalWidth===676&&document.querySelector('.artist-portrait img')?.naturalHeight===720);
+        const g=await page.evaluate(()=>({gap:document.querySelector('#nossa-profissional').getBoundingClientRect().top-document.querySelector('#nossos-servicos').getBoundingClientRect().bottom,columns:getComputedStyle(document.querySelector('.studio-artist-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(g.gap)<=1,'Artist directly follows service menu');
+        assert.equal(g.overflow,false);
+        assert.equal(g.columns.trim().split(/\s+/).length,viewport.width>=760?2:1);
+        assert.equal(await artist.getByRole('link',{name:'Conheça seu trabalho',exact:true}).getAttribute('href'),'https://www.instagram.com/__thalitanaildesign/');
+        await artist.getByRole('link',{name:'Agende com a Thalita',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+      });
+    }
     await testPage(browser,baseUrl,'legacy-home-links',
       {viewport:{width:390,height:844}},async page=>{
         await page.goto(new URL('/?agendar=1',baseUrl).href);
