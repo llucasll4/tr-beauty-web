@@ -6,6 +6,7 @@ import { brandColors as colors, homeColors } from './theme/tokens';
 import styles from './appStyles';
 import { emojiForHomeService } from './utils/services';
 import PortfolioImage from './PortfolioImage';
+import {portfolioImageUrls} from './portfolioImageVariants';
 import LoyaltyCard from './LoyaltyCard';
 import NextSelfCareCard from './NextSelfCareCard';
 import ClientMaintenanceSuggestion from './ClientMaintenanceSuggestion';
@@ -230,7 +231,7 @@ export default function HomeScreen({
                   accessibilityRole="button" accessibilityLabel={'Abrir galeria: ' + photo.title}
                   onPress={() => setCurrentScreen('Portfolio')}>
                   <PortfolioImage style={styles.homeInspirationImage} resizeMode="cover" label={photo.title}
-                    uri={supabase.storage.from('portfolio').getPublicUrl(photo.image_path).data.publicUrl}/>
+                    {...portfolioImageUrls(photo,'thumb')}/>
                   <Text numberOfLines={1} style={styles.homeInspirationName}>{photo.title}</Text>
                 </TouchableOpacity>
               ))}
