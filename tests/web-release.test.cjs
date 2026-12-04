@@ -12,6 +12,8 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.copyFileSync(path.join(__dirname,'..','scripts','prepare-web-release.cjs'),script);
     fs.copyFileSync(path.join(__dirname,'..','scripts','public-seo-pages.cjs'),path.join(tmp,'scripts','public-seo-pages.cjs'));
     fs.copyFileSync(path.join(__dirname,'..','scripts','public-landing.cjs'),path.join(tmp,'scripts','public-landing.cjs'));
+    fs.mkdirSync(path.join(tmp,'assets','public'),{recursive:true});
+    fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-hero.webp'),path.join(tmp,'assets','public','thalita-hero.webp'));
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
@@ -21,7 +23,16 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="\/app\?agendar=1"/);
     assert.match(landing,/href="\/app\?galeria=1"/);
     assert.match(landing,/Unhas impecáveis\.<br>Um cuidado só seu\./);
-    assert.match(landing,/storage\/v1\/object\/public\/portfolio\/works\/variants\//);
+    assert.match(landing,/<img src="\/studio\/thalita-hero\.webp" width="676" height="720"/);
+    assert.match(landing,/<a class="editorial-cta" href="\/app">Acesse o App<\/a>/);
+    assert.match(landing,/href="\/contato#endereco">Endereço/);
+    assert.match(landing,/href="\/sobre">O Studio/);
+    assert.doesNotMatch(landing,/storage\/v1\/object\/public\/portfolio\//);
+    const portrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-hero.webp'));
+    assert.equal(portrait.toString('ascii',0,4),'RIFF');
+    assert.equal(portrait.toString('ascii',8,12),'WEBP');
+    const digest=require('node:crypto').createHash('sha1').update(Buffer.from('blob '+portrait.length+'\0')).update(portrait).digest('hex');
+    assert.equal(digest,'d70e220493dcda3f21e732bc33fee97c1aae51d1');
     assert.doesNotMatch(landing,/<script[^>]*src=|_expo\/static|service_role/);
     assert.match(html,/name="robots" content="noindex,follow"/);
     assert.match(html,/lang="pt-BR"/);

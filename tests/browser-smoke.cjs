@@ -391,18 +391,29 @@ async function main() {
     }finally{await seoContext.close();}
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
-        // Real portfolio URI, fixture bytes: never depend on the live storage during CI.
-        await page.route('https://gotdntnqiwhdkopaxrbb.supabase.co/storage/v1/object/public/portfolio/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN1sAAAAASUVORK5CYII=','base64')}));
         await page.goto(baseUrl);
         await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado só seu.'}).waitFor({state:'visible'});
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
-        await page.getByLabel('Abrir menu').click();
-        await page.getByRole('link',{name:'Serviços',exact:true}).click();
+        const portrait=page.locator('.editorial-hero img');
+        await portrait.waitFor({state:'visible'});
+        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===676);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile overflow');
+        assert.equal(await page.getByRole('link',{name:'Acesse o App',exact:true}).getAttribute('href'),'/app');
+        await page.getByLabel('Serviços',{exact:true}).click();
+        await page.getByRole('link',{name:'Todos os serviços',exact:true}).click();
         await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Abrir meu perfil e aplicativo'}).click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
         assert.equal(new URL(page.url()).pathname,'/app');
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/app');
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Endereço',exact:true}).click();
+        await page.locator('#endereco').waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).hash,'#endereco');
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Consultar horários disponíveis',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
