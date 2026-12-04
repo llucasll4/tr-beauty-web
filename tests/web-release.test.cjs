@@ -24,6 +24,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="\/app\?galeria=1"/);
     assert.match(landing,/Unhas impecáveis\.<br>Um cuidado só seu\./);
     assert.match(landing,/<img src="\/studio\/thalita-hero\.webp" width="676" height="720"/);
+    assert.match(landing,/<div class="editorial-stage"><header class="editorial-header">/);
     assert.match(landing,/<a class="editorial-cta" href="\/app">Acesse o App<\/a>/);
     assert.match(landing,/href="\/contato#endereco">Endereço/);
     assert.match(landing,/href="\/sobre">O Studio/);

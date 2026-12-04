@@ -421,6 +421,29 @@ async function main() {
         await page.getByRole('link',{name:'Conhecer nossos trabalhos',exact:true}).click();
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
+    // The public first fold must adapt to wide and short desktop browsers.
+    for(const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1024,height:600},{width:320,height:640}]){
+      await testPage(browser,baseUrl,'editorial-responsive-'+viewport.width+'x'+viewport.height,{viewport},async page=>{
+        await page.goto(baseUrl);
+        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===676);
+        const geometry=await page.evaluate(()=>{
+          const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
+          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
+        });
+        assert(geometry.scrollWidth<=viewport.width,'No horizontal overflow');
+        assert(Math.abs(geometry.hero.w-viewport.width)<=1,'Hero spans the entire viewport');
+        if(viewport.width>=760){
+          assert.equal(geometry.headerPosition,'absolute','Header overlays the hero');
+          assert(Math.abs(geometry.hero.y-geometry.header.y)<=1,'Header and hero share the top edge');
+          assert.equal(geometry.objectFit,'contain','Portrait is not stretched or excessively cropped');
+          assert(geometry.cta.bottom<=viewport.height,'CTA visible in first fold');
+          assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
+          assert(geometry.photo.h>0&&Math.abs(geometry.photo.w/geometry.photo.h-676/720)<.03,'Portrait proportions preserved');
+        }
+        await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+      });
+    }
     await testPage(browser,baseUrl,'legacy-home-links',
       {viewport:{width:390,height:844}},async page=>{
         await page.goto(new URL('/?agendar=1',baseUrl).href);
