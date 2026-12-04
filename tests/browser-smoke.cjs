@@ -605,15 +605,17 @@ async function main() {
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
       await testPage(browser,baseUrl,'studio-reviews-empty-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         await page.goto(baseUrl);
-        const reviews=page.locator('#avaliacoes');
-        await reviews.scrollIntoViewIfNeeded();
-        await reviews.getByRole('heading',{name:'Histórias de quem nos escolhe.'}).waitFor({state:'visible'});
-        assert(await reviews.getByRole('heading',{name:'Cada atendimento tem uma história.'}).isVisible());
-        assert.equal(await reviews.locator('.review-entry,.review-stars').count(),0,'No fabricated reviews or ratings');
-        const geometry=await page.evaluate(()=>({gap:document.querySelector('#avaliacoes').getBoundingClientRect().top-document.querySelector('#nossa-profissional').getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth>innerWidth}));
-        assert(Math.abs(geometry.gap)<=1,'Reviews immediately follow the artist profile');
-        assert.equal(geometry.overflow,false);
-        await reviews.getByRole('link',{name:'Reserve seu momento',exact:true}).click();
+        assert.equal(await page.locator('#avaliacoes,.review-entry,.review-stars').count(),0,'Hide empty testimonials without fabricated reviews');
+        const faq=page.locator('#duvidas');await faq.scrollIntoViewIfNeeded();
+        await faq.getByRole('heading',{name:'Dúvidas frequentes'}).waitFor({state:'visible'});
+        await faq.getByText('Preciso criar uma conta para consultar horários?',{exact:true}).click();
+        await faq.getByText(/Você pode escolher um serviço e consultar a disponibilidade/).waitFor({state:'visible'});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await page.locator('#contato').getByRole('link',{name:'Aviso de Privacidade',exact:true}).click();
+        await page.getByRole('heading',{name:'Aviso de Privacidade',exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/privacidade.html');
+        await page.getByRole('link',{name:'Voltar ao Studio'}).click();
+        await page.locator('#duvidas').getByRole('link',{name:'Consultar serviços e horários',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
