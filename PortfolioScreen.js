@@ -732,7 +732,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
       </View> : <View style={mode==='feed'?social.feed:social.gallery}>
         {visible.slice(0,limit).map((photo,index)=>mode==='feed'?
           <View key={photo.id} style={social.post}>
-            <View style={social.postHeader}><View style={social.avatar}><Text style={social.monogram}>TR</Text></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
+            <View style={social.postHeader}><View style={social.avatar}><Image source={{uri:"/tr-icon-v2-192.png"}} style={{width:40,height:40,borderRadius:20}} resizeMode="contain" accessibilityLabel="TR Beauty Nail Design"/></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
             <PhotoCarousel key={photo.id} photo={photo} style={social.feedImage} eager={index===0} onOpen={()=>setSelected(photo)}/>
             <View style={social.postBody}>{postBody(photo)}</View>
           </View>:
@@ -807,7 +807,6 @@ const social = StyleSheet.create({
   feed:{alignItems:'center',gap:18},post:{width:'100%',maxWidth:560,backgroundColor:C.white,borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:C.border},
   postHeader:{flexDirection:'row',alignItems:'center',gap:10,padding:12},
   avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#E7D8CA',alignItems:'center',justifyContent:'center'},
-  monogram:{fontSize:15,fontWeight:'700',color:'#402816',letterSpacing:1},
   studio:{fontSize:13,fontWeight:'700',color:C.ink},feedImage:{width:'100%',aspectRatio:0.92,backgroundColor:C.soft},
   postBody:{padding:14,gap:8},actions:{flexDirection:'row',alignItems:'center',gap:5},
   action:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},
