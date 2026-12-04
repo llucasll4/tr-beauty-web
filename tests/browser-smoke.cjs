@@ -51,7 +51,7 @@ function localServer() {
         res.writeHead(403); res.end(); return;
       }
       if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-      if (!fs.existsSync(file)) file = path.join(root, 'index.html');
+      if (!fs.existsSync(file)) file = path.join(root, 'app.html');
       const type = mime[path.extname(file)] || 'application/octet-stream';
       res.writeHead(200, {'content-type': type, 'cache-control': 'no-store'});
       fs.createReadStream(file).pipe(res);
@@ -340,7 +340,7 @@ async function testPage(browser, baseUrl, name, options, run) {
   const start = Date.now();
 
   try {
-    const response = await page.goto(baseUrl, {waitUntil:'domcontentloaded',timeout:30000});
+    const response = await page.goto(new URL('/app',baseUrl).href, {waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(response.status(), 200, name + ': initial HTML must be 200');
     await run(page);
     await page.waitForTimeout(350);
@@ -385,10 +385,46 @@ async function main() {
         assert.equal(await seoPage.locator('h1').count(),1);
         assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br'+route);
         assert.equal(await seoPage.locator('script[src]').count(),0);
-        assert.equal(await seoPage.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().getAttribute('href'),'/?agendar=1');
+        assert.equal(await seoPage.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().getAttribute('href'),'/app?agendar=1');
       }
       console.log('PASS static-seo-no-javascript');
     }finally{await seoContext.close();}
+    await testPage(browser,baseUrl,'public-landing-profile-and-booking',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
+        // Real portfolio URI, fixture bytes: never depend on the live storage during CI.
+        await page.route('https://gotdntnqiwhdkopaxrbb.supabase.co/storage/v1/object/public/portfolio/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN1sAAAAASUVORK5CYII=','base64')}));
+        await page.goto(baseUrl);
+        await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado só seu.'}).waitFor({state:'visible'});
+        assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
+        await page.getByLabel('Abrir menu').click();
+        await page.getByRole('link',{name:'Serviços',exact:true}).click();
+        await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Abrir meu perfil e aplicativo'}).click();
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/app');
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Consultar horários disponíveis',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Conhecer nossos trabalhos',exact:true}).click();
+        await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
+      });
+    await testPage(browser,baseUrl,'legacy-home-links',
+      {viewport:{width:390,height:844}},async page=>{
+        await page.goto(new URL('/?agendar=1',baseUrl).href);
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/app');
+        await page.goto(new URL('/?galeria=1',baseUrl).href);
+        await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/app');
+        // Intercept /app for the synthetic OAuth callback; test exact preservation
+        // without asking Supabase to parse synthetic credentials.
+        await page.route(url=>url.pathname==='/app',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>Callback de teste. Parâmetros de autenticação permanecem no mesmo domínio e não foram enviados ao banco.</body></html>'}));
+        const hash='#access_token=synthetic&refresh_token=synthetic&type=recovery';
+        await page.goto(new URL('/'+hash,baseUrl).href);
+        await page.waitForURL(url=>url.pathname==='/app'&&url.hash===hash);
+      });
     await testPage(browser,baseUrl,'seo-booking-and-gallery-links',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.getByRole('link',{name:'Conheça os procedimentos',exact:true}).click();
@@ -397,7 +433,7 @@ async function main() {
         await page.getByRole('heading',{name:'Banho de gel em Diadema',exact:true}).waitFor({state:'visible'});
         await page.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
-        await page.goto(new URL('/?galeria=1',baseUrl).href);
+        await page.goto(new URL('/app?galeria=1',baseUrl).href);
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {

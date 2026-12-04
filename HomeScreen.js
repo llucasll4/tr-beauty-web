@@ -338,6 +338,7 @@ export default function HomeScreen({
           ['/contato','Contato e localização']
         ].map(([href,label])=>React.createElement('a',{key:href,href,style:{color:colors.mocha,fontSize:13,fontWeight:600,textDecoration:'underline',display:'inline-flex',alignItems:'center',minHeight:44}},label))}
       </View>}
+      {!isAdmin&&Platform.OS==='web'&&React.createElement('a',{href:'/',style:{color:colors.mocha,fontSize:13,textAlign:'center',textDecoration:'underline',padding:12}},'Voltar ao site do estúdio')}
       {!!user&&!isAdmin&&<GrowthConsent/>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ler aviso de privacidade"
         onPress={()=>setPrivacyVisible(true)} style={{alignSelf:'center',paddingVertical:14}}>

@@ -11,10 +11,19 @@ test('release generates index metadata, install manifest and valid PNG dimension
     const script=path.join(tmp,'scripts','prepare-web-release.cjs');
     fs.copyFileSync(path.join(__dirname,'..','scripts','prepare-web-release.cjs'),script);
     fs.copyFileSync(path.join(__dirname,'..','scripts','public-seo-pages.cjs'),path.join(tmp,'scripts','public-seo-pages.cjs'));
+    fs.copyFileSync(path.join(__dirname,'..','scripts','public-landing.cjs'),path.join(tmp,'scripts','public-landing.cjs'));
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
-    const html=fs.readFileSync(index,'utf8');
+    const html=fs.readFileSync(path.join(tmp,'dist','app.html'),'utf8');
+    const landing=fs.readFileSync(index,'utf8');
+    assert.match(landing,/href="\/app" aria-label="Abrir meu perfil e aplicativo"/);
+    assert.match(landing,/href="\/app\?agendar=1"/);
+    assert.match(landing,/href="\/app\?galeria=1"/);
+    assert.match(landing,/Unhas impecáveis\.<br>Um cuidado só seu\./);
+    assert.match(landing,/storage\/v1\/object\/public\/portfolio\/works\/variants\//);
+    assert.doesNotMatch(landing,/<script[^>]*src=|_expo\/static|service_role/);
+    assert.match(html,/name="robots" content="noindex,follow"/);
     assert.match(html,/lang="pt-BR"/);
     assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/social-cover\.png"/);
     assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/);
@@ -22,7 +31,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(html,/"@type":"NailSalon"/);
     assert.equal((html.match(/<title>/g)||[]).length,1);
     const manifest=JSON.parse(fs.readFileSync(path.join(tmp,'dist','manifest.webmanifest'),'utf8'));
-    assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/');
+    assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/app');assert.equal(manifest.id,'/');
     for(const [name,w,h] of [['tr-icon-192.png',192,192],['tr-icon-512.png',512,512],['social-cover.png',1200,630]]){
       const png=fs.readFileSync(path.join(tmp,'dist',name));assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);
@@ -31,6 +40,8 @@ test('release generates index metadata, install manifest and valid PNG dimension
     const sitemap=fs.readFileSync(path.join(tmp,'dist','sitemap.xml'),'utf8');
     const {routes}=require('../scripts/public-seo-pages.cjs');
     const config=require('../vercel.json');
+    assert.equal(config.rewrites.find(x=>x.source==='/app').destination,'/app.html');
+    assert.equal(config.rewrites.find(x=>x.source==='/(.*)').destination,'/app.html');
     assert.equal((sitemap.match(/<loc>/g)||[]).length,7);
     assert.match(html,/<noscript>[\s\S]*href="\/servicos"/);
     const titles=new Set(),descriptions=new Set();
@@ -43,7 +54,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
       assert(sitemap.includes('<loc>https://trbeautyconcept.com.br'+route+'</loc>'));
       assert.equal((page.match(/<h1>/g)||[]).length,1);
       assert.equal((page.match(/<title>/g)||[]).length,1);
-      assert.match(page,/href="\/\?agendar=1"/);
+      assert.match(page,/href="\/app\?agendar=1"/);
       assert.doesNotMatch(page,/<script\b(?! type="application\/ld\+json")|_expo\/static|aggregateRating|reviewCount|service_role/);
       const data=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
       assert(data['@graph'].some(x=>x['@type']==='NailSalon'));

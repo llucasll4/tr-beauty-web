@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const {generatePublicPages}=require('./public-seo-pages.cjs');
+const {generateLanding}=require('./public-landing.cjs');
 const root = path.resolve(__dirname, '..', 'dist');
 const domain = 'https://trbeautyconcept.com.br';
 const title = 'TR Beauty Concept | Nail Design em Diadema';
@@ -95,10 +96,11 @@ const tags=[
 html=html.replace(/<\/head>/i,tags+'\n</head>');
 // Human-readable fallback for browsers without JS. Real crawlable public destinations.
 html=html.replace(/<\/body>/i,'<noscript><main style="padding:24px;font-family:system-ui;color:#402816"><h1>TR Beauty Concept — Nail design em Diadema</h1><p>Conheça o estúdio e seus procedimentos. O agendamento online requer JavaScript.</p><p><a href="/servicos">Serviços de nail design</a> · <a href="/sobre">Sobre o estúdio</a> · <a href="/contato">Contato e localização</a></p></main></noscript></body>');
-write('index.html',html);
+html=html.replace(/<\/head>/i,'<meta name="robots" content="noindex,follow">\n</head>');
+write('app.html',html);
 const manifest={
   id:'/',name:'TR Beauty Concept',short_name:'TR Beauty',description,lang:'pt-BR',
-  start_url:'/',scope:'/',display:'standalone',background_color:theme,theme_color:theme,
+  start_url:'/app',scope:'/',display:'standalone',background_color:theme,theme_color:theme,
   icons:[192,512].map(n=>({src:'/tr-icon-'+n+'.png',sizes:n+'x'+n,type:'image/png',purpose:'any'}))
 };
 write('manifest.webmanifest',JSON.stringify(manifest,null,2)+'\n');
@@ -107,4 +109,5 @@ write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http
 for(const n of [192,512]) write('tr-icon-'+n+'.png',png(n,n));
 write('social-cover.png',png(1200,630));
 generatePublicPages(root);
+generateLanding(root);
 console.log('TR Beauty: SEO, Open Graph, manifest, ícones e seis páginas públicas gerados.');
