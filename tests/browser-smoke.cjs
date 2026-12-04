@@ -398,14 +398,14 @@ async function main() {
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.goto(baseUrl);
-        await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado só seu.'}).waitFor({state:'visible'});
+        await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado feito para você.'}).waitFor({state:'visible'});
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
         await portrait.waitFor({state:'visible'});
         await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
         assert((await portrait.evaluate(img=>img.currentSrc)).endsWith('/studio/thalita-banner-hq.avif'),'Chromium uses the improved banner');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile overflow');
-        assert.equal(await page.getByRole('link',{name:'Acesse o App',exact:true}).getAttribute('href'),'/app');
+        assert.equal(await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).getAttribute('href'),'/app?agendar=1');
         await page.getByLabel('Serviços',{exact:true}).click();
         await page.getByRole('link',{name:'Todos os serviços',exact:true}).click();
         await page.locator('#nossos-servicos').getByRole('heading',{name:'Um ritual. Infinitas formas.'}).waitFor({state:'visible'});
@@ -415,8 +415,8 @@ async function main() {
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
         assert.equal(new URL(page.url()).pathname,'/app');
         await page.goto(baseUrl);
-        await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
-        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+        await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         assert.equal(new URL(page.url()).pathname,'/app');
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Endereço',exact:true}).click();
@@ -436,7 +436,7 @@ async function main() {
         await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
         const geometry=await page.evaluate(()=>{
           const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
-          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
+          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),copy:rect('.editorial-conversion'),headline:rect('.editorial-conversion h1'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
         });
         assert(geometry.scrollWidth<=viewport.width,'No horizontal overflow');
         assert(Math.abs(geometry.hero.w-viewport.width)<=1,'Hero spans the entire viewport');
@@ -446,6 +446,9 @@ async function main() {
           assert.equal(geometry.objectFit,'cover','Full-width landscape photo retains its aspect ratio');
           assert(geometry.cta.bottom<=viewport.height,'CTA visible in first fold');
           assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
+          assert(geometry.copy.y>=geometry.header.bottom,'Commercial copy does not overlap the menu');
+          assert(geometry.copy.bottom<=viewport.height,'All conversion content is visible in the first fold');
+          assert(geometry.headline.y>=0&&geometry.headline.bottom<=viewport.height,'Headline visible above fold');
           assert(Math.abs(geometry.photo.w-geometry.hero.w)<=1&&Math.abs(geometry.photo.h-geometry.hero.h)<=1,'Banner fills stage without side margins');
           assert(await page.locator('.editorial-hero img').evaluate(img=>img.naturalWidth===1600&&img.naturalHeight===750),'Original landscape aspect ratio preserved');
         }
@@ -470,8 +473,8 @@ async function main() {
           assert.equal(await page.locator('#banho-de-gel').evaluate(e=>e.open),true);
           await page.goto(baseUrl);
         }
-        await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
-        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+        await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
