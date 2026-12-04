@@ -30,6 +30,9 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="\/contato#endereco">Endereço/);
     assert.match(landing,/href="\/sobre">O Studio/);
     assert.match(landing,/id="public-portfolio"/);
+    assert.equal((landing.match(/<div class="portfolio-slide" data-original=/g)||[]).length,6,'Six real portfolio images in initial HTML');
+    assert.doesNotMatch(landing,/<div class="portfolio-placeholder">/);
+    assert.match(landing,/works\/variants\/d95f78f4-a68b-4ac6-83d1-47a1823cabfd\/feed\.webp/);
     assert.match(landing,/aria-label="Foto anterior"/);
     assert.match(landing,/aria-label="Próxima foto"/);
     assert.match(landing,/rest\/v1\/portfolio_photos/);

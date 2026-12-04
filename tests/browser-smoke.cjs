@@ -475,6 +475,23 @@ async function main() {
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       });
     }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'portfolio-visible-when-api-fails-'+viewport.width,{viewport},async page=>{
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
+        await page.goto(baseUrl);
+        const section=page.locator('#public-portfolio');await section.scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>[...document.querySelectorAll('.portfolio-slide img')].some(i=>i.complete&&i.naturalWidth>0));
+        await page.waitForTimeout(250);
+        assert.equal(await section.locator('.portfolio-slide:not([hidden])').count(),6);
+        assert.equal(await section.locator('.portfolio-link').isVisible(),false);
+        const geometry=await page.evaluate(()=>{const hero=document.querySelector('.editorial-stage').getBoundingClientRect(),rail=document.querySelector('.portfolio-rail').getBoundingClientRect(),slide=document.querySelector('.portfolio-slide').getBoundingClientRect();return {gap:rail.top-hero.bottom,rail:rail.width,slide:slide.width};});
+        assert(Math.abs(geometry.gap)<=1,'Photos immediately below hero');
+        assert(Math.abs(geometry.rail-viewport.width)<=1,'Full-bleed rail');
+        assert(Math.abs(geometry.slide-viewport.width*(viewport.width>=760?.25:.72))<=2,'Responsive photo width');
+        await section.getByRole('button',{name:'Próxima foto',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft>10);
+      });
+    }
     await testPage(browser,baseUrl,'legacy-home-links',
       {viewport:{width:390,height:844}},async page=>{
         await page.goto(new URL('/?agendar=1',baseUrl).href);
