@@ -79,9 +79,27 @@ export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }
       {loading ? <ActivityIndicator color={C.mocha} style={{marginVertical:12}}/> :
         error ? <Text style={s.error}>{error}</Text> :
         summary && !summary.enabled ? <Text style={s.helper}>O programa de fidelidade está pausado.</Text> :
-        summary?.enabled && vip ? (vip.nextTier ?
-          <Text style={s.goal}>Faltam <Text style={s.number}>{digits(vip.remaining)} pontos</Text> para subir de nível</Text> :
-          <Text style={s.goal}>Você alcançou o nível máximo!</Text>) :
+        summary?.enabled && vip ? (
+          <View style={s.progressBlock}>
+            <View style={s.levelRow}>
+              <Text style={s.levelLabel}>NÍVEL {vip.tier.toLocaleUpperCase('pt-BR')}</Text>
+              <Text style={s.levelNext}>{vip.nextTier ? 'Próximo: '+vip.nextTier : 'Nível máximo'}</Text>
+            </View>
+            <View style={s.track} accessibilityRole="progressbar"
+              accessibilityLabel="Progresso do nível"
+              accessibilityValue={{min:0,max:100,now:Math.round(vip.progress)}}>
+              <View style={[s.fill,{width:vip.progress+'%'}]}/>
+            </View>
+            {vip.nextTier ? <>
+              <Text style={s.meta}>{'Meta para '+vip.nextTier+': '+digits(vip.goal)+' pontos acumulados'}</Text>
+              <Text style={s.accumulated}>{digits(vip.lifetime)+' pontos acumulados'}</Text>
+              <Text style={s.goal}>Faltam <Text style={s.number}>{digits(vip.remaining)} pontos</Text> para subir de nível</Text>
+            </> : <>
+              <Text style={s.meta}>Você alcançou o nível máximo!</Text>
+              <Text style={s.accumulated}>{digits(vip.lifetime)+' pontos acumulados'}</Text>
+            </>}
+          </View>
+        ) :
         <Text style={s.helper}>Não foi possível consultar sua meta. Atualize para tentar novamente.</Text>}
       <View style={s.actions}>
         <TouchableOpacity style={s.details} onPress={()=>onOpenDetails('ledger')} accessibilityRole="button"
@@ -106,7 +124,15 @@ const s = StyleSheet.create({
   brand:{fontSize:15,fontWeight:'700',color:C.ink},
   refresh:{flexDirection:'row',alignItems:'center',gap:5,minHeight:44},
   refreshText:{color:C.mocha,fontSize:12,fontWeight:'600'},
-  goal:{fontSize:16,lineHeight:24,color:C.ink,marginBottom:15},
+  progressBlock:{marginTop:5,marginBottom:16,gap:8},
+  levelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
+  levelLabel:{fontSize:14,fontWeight:'700',letterSpacing:.7,color:C.ink},
+  levelNext:{fontSize:14,fontWeight:'600',color:C.mocha},
+  track:{height:8,backgroundColor:'#E1D4C7',borderRadius:5,overflow:'hidden',marginTop:3,marginBottom:4},
+  fill:{height:8,backgroundColor:'#BD925E',borderRadius:5},
+  meta:{fontSize:14,lineHeight:21,fontWeight:'700',color:C.ink},
+  accumulated:{fontSize:13,lineHeight:19,color:C.muted},
+  goal:{fontSize:14,lineHeight:21,color:C.muted},
   number:{fontWeight:'700',color:C.brown},
   helper:{fontSize:13,lineHeight:20,color:C.muted,marginBottom:15},
   error:{fontSize:13,lineHeight:20,color:'#B42318',marginBottom:15},
