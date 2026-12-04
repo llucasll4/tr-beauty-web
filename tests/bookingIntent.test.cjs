@@ -1,0 +1,20 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const lib=import('data:text/javascript;base64,'+fs.readFileSync(path.join(__dirname,'..','utils','bookingIntent.js')).toString('base64'));
+test('intent expires, validates service and local date, rechecks slot and lead time',async()=>{
+ const {validateBookingIntent,matchBookingSlot}=await lib;
+ const now=Date.parse('2030-01-01T12:00:00Z');
+ const intent={serviceId:'00000000-0000-4000-8000-000000000001',date:'2030-01-01',startsAt:'2030-01-01T15:00:00Z',createdAt:now};
+ assert.equal(validateBookingIntent(intent,now).date,intent.date);
+ assert.equal(validateBookingIntent({...intent,createdAt:now-1800000},now),null);
+ assert.equal(validateBookingIntent({...intent,date:'2030-01-02'},now),null);
+ assert.equal(validateBookingIntent({...intent,serviceId:'bad'},now),null);
+ const slots=[{starts_at:'2030-01-01T15:00:00+00:00'}];
+ assert.equal(matchBookingSlot(intent,slots,intent.serviceId,intent.date,now),slots[0].starts_at);
+ assert.equal(matchBookingSlot(intent,[],intent.serviceId,intent.date,now),null);
+ assert.equal(matchBookingSlot(intent,slots,'another',intent.date,now),null);
+ const near={...intent,startsAt:'2030-01-01T12:44:59Z'};
+ assert.equal(matchBookingSlot(near,[{starts_at:near.startsAt}],near.serviceId,near.date,now),null);
+});

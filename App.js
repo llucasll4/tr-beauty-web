@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -33,6 +33,7 @@ import styles from './appStyles';
 import HomeScreen from './HomeScreen';
 import AdminScreen from './AdminScreen';
 import {futureDates, initialBookableDate, buildCalendar} from './utils/calendar';
+import {readBookingIntent,saveBookingIntent,clearBookingIntent,matchBookingSlot,validateBookingIntent} from './utils/bookingIntent';
 
 import { useClientNotifications } from './hooks/useClientNotifications';
 import { useAdminNotifications } from './hooks/useAdminNotifications';
@@ -42,7 +43,7 @@ import { useHomeInspirations } from './hooks/useHomeInspirations';
 
 // Cores originais importadas de uma fonte de verdade compartilhada.
 
-function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home', initialServiceId = null }) {
+function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home', initialServiceId = null, initialIntent=null }) {
   const [currentScreen, setCurrentScreen] = useState(isAdmin ? 'Admin' : initialScreen);
   const [privacyVisible,setPrivacyVisible]=useState(false);
   useEffect(()=>{
@@ -101,7 +102,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       });
     return () => { active = false; };
   }, [user?.id]);
-  const [bookingView, setBookingView] = useState(initialScreen === 'Booking' && initialServiceId ? 'new' : 'hub');
+  const [bookingView, setBookingView] = useState(!user||initialScreen === 'Booking' && initialServiceId ? 'new' : 'hub');
   const [myAppointmentsRefresh, setMyAppointmentsRefresh] = useState(0);
   const [bookingStartStep,setBookingStartStep] = useState(initialServiceId && initialScreen === 'Booking' ? 2 : 1);
   const [adminSection, setAdminSection] = useState('agenda');
@@ -118,11 +119,13 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   }
 
   const [selectedServiceId, setSelectedServiceId] = useState(initialServiceId);
-  const [selectedDate, setSelectedDate] = useState(initialBookableDate);
-  const [calendarMonth, setCalendarMonth] = useState(() => initialBookableDate().slice(0, 7));
+  const restoreIntent=useRef(initialIntent);
+  const [selectedDate, setSelectedDate] = useState(()=>initialIntent?.date||initialBookableDate());
+  const [calendarMonth, setCalendarMonth] = useState(() => (initialIntent?.date||initialBookableDate()).slice(0, 7));
   const [selectedTime, setSelectedTime] = useState(null);
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotRefresh,setSlotRefresh]=useState(0);
   const [bookingError, setBookingError] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState('');
   const [bookingSaving, setBookingSaving] = useState(false);
@@ -199,10 +202,12 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   const chosenService = activeServices.find(s => s.id === selectedServiceId);
 
   useEffect(() => {
+    if (servicesLoading||serviceError)return;
     if (!selectedServiceId || !activeServices.some(s => s.id === selectedServiceId)) {
+      if(restoreIntent.current){restoreIntent.current=null;clearBookingIntent();setBookingStartStep(1);setBookingView('hub');}
       setSelectedServiceId(activeServices[0]?.id || null);
     }
-  }, [services, selectedServiceId]);
+  }, [services, selectedServiceId,servicesLoading,serviceError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,23 +216,34 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
     setBookingError('');
     // Do not query booking availability on Home, Profile or Admin.
     setSlotsLoading(false);
-    if (!user || isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate) return;
+    if (isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate || servicesLoading || !chosenService) return;
     setSlotsLoading(true);
-    supabase.rpc('available_slots', { p_service_id: selectedServiceId, p_date: selectedDate })
+    const controller=new AbortController();
+    // Guests use only the bounded public RPC. Debounce rapid date changes.
+    const timer=setTimeout(()=>{
+    supabase.rpc(user?'available_slots':'public_available_slots', { p_service_id: selectedServiceId, p_date: selectedDate }).abortSignal(controller.signal)
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) throw error;
         setSlots(data || []);
         recordGrowth('availability_view');
+        if(restoreIntent.current){
+          const restored=matchBookingSlot(restoreIntent.current,data,selectedServiceId,selectedDate);
+          if(user||!restored){restoreIntent.current=null;clearBookingIntent();}
+          if(restored)setSelectedTime(restored);
+          else setBookingError('O horário escolhido não está mais disponível. Escolha outro para continuar.');
+        }
       })
-      .catch(err => { if (!cancelled) setBookingError('Não conseguimos consultar os horários agora. Escolha outra data ou tente novamente.'); })
+      .catch(err => { if (!cancelled) setBookingError(err.code==='54000'?'Muitas consultas agora. Tente novamente em instantes.':'Não conseguimos consultar os horários agora. Escolha outra data ou tente novamente.'); })
       .finally(() => { if (!cancelled) setSlotsLoading(false); });
-    return () => { cancelled = true; };
-  }, [user?.id, isAdmin, currentScreen, bookingView, selectedServiceId, selectedDate, bookingSuccess, myAppointmentsRefresh]);
+    },user?0:250);
+    return () => { cancelled = true; clearTimeout(timer);controller.abort(); };
+  }, [user?.id, isAdmin, currentScreen, bookingView, selectedServiceId, selectedDate, bookingSuccess, myAppointmentsRefresh,servicesLoading,chosenService?.id,slotRefresh]);
 
   // Rebooking and rewards enter the existing wizard, never submit a reservation.
   function startKnownService(serviceId,method='cash') {
-    if(!user||isAdmin)return;
+    if(isAdmin)return;
+    restoreIntent.current=null;clearBookingIntent();
     const active=activeServices.find(service=>service.id===serviceId);
     if(active)recordGrowth('service_selected');
     const date=initialBookableDate();
@@ -239,7 +255,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   }
 
   async function confirmBooking() {
-    if (!user) { onRequestAuth('Booking', selectedServiceId); return false; }
+    if (!user) return false;
     if (!selectedServiceId || !selectedTime || bookingSaving) return false;
     if (paymentMethod==='points' &&
         (!pointsEnabled || pointsLoading || !Number.isInteger(chosenService?.redeem_points) ||
@@ -358,6 +374,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
             slotsLoading={slotsLoading}
             error={bookingError}
             onClearError={() => setBookingError('')}
+            onRetrySlots={()=>setSlotRefresh(v=>v+1)}
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
             pointsBalance={pointsBalance}
@@ -372,15 +389,15 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
             saving={bookingSaving}
             initialStep={bookingStartStep}
             onConfirm={confirmBooking}
-            onExit={() => user ? setBookingView('hub') : setCurrentScreen('Home')}
+            onExit={() => {restoreIntent.current=null;clearBookingIntent();if(user)setBookingView('hub');else setCurrentScreen('Home');}}
             onHome={() => {setBookingView('hub');setCurrentScreen('Home');}}
             onReservations={() => {setBookingView('hub');setCurrentScreen('Booking');}}
-            onRequireAuth={serviceId => onRequestAuth('Booking',serviceId)}
+            onRequireAuth={(serviceId,date,startsAt)=>onRequestAuth('Booking',serviceId,{serviceId,date,startsAt,createdAt:Date.now()})}
           />
         ))}
         {currentScreen === 'Portfolio' && <PortfolioScreen services={activeServices} userId={user?.id} onRequireAuth={()=>onRequestAuth('Portfolio')}
           onBook={serviceId => {
-            if (!user && serviceId) { onRequestAuth('Booking', serviceId); return; }
+            if (serviceId) {startKnownService(serviceId);return;}
             setSelectedServiceId(serviceId || activeServices[0]?.id || null);
             setSelectedTime(null); setPaymentMethod('cash'); setBookingSuccess('');
             setBookingStartStep(serviceId ? 2 : 1); setBookingView('new'); setCurrentScreen('Booking');
@@ -523,7 +540,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
           accessibilityRole="button" accessibilityLabel={user ? 'Reservas' : 'Agendar'}
           accessibilityState={{selected:currentScreen==='Booking'}}
           aria-current={currentScreen==='Booking' ? 'page' : undefined}
-          onPress={() => { setCurrentScreen('Booking'); if (user) { setBookingView('hub'); setBookingSuccess(''); } }}>
+          onPress={() => { setBookingView(user?'hub':'new'); if(!user)setBookingStartStep(1);setBookingSuccess('');setCurrentScreen('Booking'); }}>
           <Ionicons name={currentScreen === 'Booking' ? 'calendar' : 'calendar-outline'} size={24} color={currentScreen === 'Booking' ? homeColors.brown : colors.muted} />
           <Text style={[styles.navText, currentScreen === 'Booking' && styles.navTextActive]}>{user ? 'Reservas' : 'Agendar'}</Text>
         </TouchableOpacity>}
@@ -565,12 +582,14 @@ export default function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [authVisible, setAuthVisible] = useState(false);
+  const [intent,setIntent]=useState(readBookingIntent);
   const [returnScreen, setReturnScreen] = useState(() => {
+    if(readBookingIntent())return 'Booking';
     try { if (Platform.OS === 'web' && new URLSearchParams(window.location.search).has('inspiration')) return 'Portfolio'; }
     catch {}
     return 'Home';
   });
-  const [returnServiceId, setReturnServiceId] = useState(null);
+  const [returnServiceId, setReturnServiceId] = useState(()=>readBookingIntent()?.serviceId||null);
 
   useEffect(() => {
     let active = true;
@@ -637,7 +656,8 @@ export default function App() {
     };
   }, []);
 
-  function requestAuth(screen = 'Home', serviceId = null) {
+  function requestAuth(screen = 'Home', serviceId = null,bookingIntent=null) {
+    if(bookingIntent){setIntent(saveBookingIntent(bookingIntent));}else{clearBookingIntent();setIntent(null);}
     if(screen==='Booking'&&serviceId){
       recordGrowth('booking_started');
       recordGrowth('service_selected');
@@ -651,7 +671,7 @@ export default function App() {
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert('Erro', 'Não foi possível sair da conta. Tente novamente.');
-    else { endGrowthVisit(); setAuthVisible(false); setReturnScreen('Home'); setReturnServiceId(null); }
+    else { endGrowthVisit();clearBookingIntent();setIntent(null); setAuthVisible(false); setReturnScreen('Home'); setReturnServiceId(null); }
   }
 
   if (loading) {
@@ -677,5 +697,5 @@ export default function App() {
   return <MainApp key={user?.id || 'guest'}
     user={user} isAdmin={isAdmin} onLogout={handleLogout} onRequestAuth={requestAuth}
     initialScreen={returnScreen}
-    initialServiceId={returnServiceId}/>;
+    initialServiceId={returnServiceId} initialIntent={isAdmin?null:validateBookingIntent(intent)}/>;
 }
