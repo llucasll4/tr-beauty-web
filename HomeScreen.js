@@ -192,7 +192,7 @@ export default function HomeScreen({
             <Image source={{ uri: iconForHomeService(service.name) }}
               style={{ width: 42, height: 42, alignSelf: 'flex-start' }} resizeMode="contain"
               accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-            <Text style={styles.homeServiceName} numberOfLines={2}>{service.name}</Text>
+            <Text style={styles.homeServiceName}>{service.name}</Text>
             <Text style={styles.homeServiceMeta}>
               {money(service.price)} · {service.duration_minutes} min
             </Text>
