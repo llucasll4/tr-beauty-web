@@ -50,9 +50,13 @@ export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }
     // A tabela de pontos não está na publicação Realtime deste Supabase.
     // Atualização automática enquanto a Home está aberta, ao voltar ao app
     // e ao retornar à tela inicial depois de uma movimentação.
-    const interval = setInterval(() => load(true), 60000);
+    // No background polling; preserve refresh on return and every minute in view.
+    const visible = () => AppState.currentState !== 'background' &&
+      AppState.currentState !== 'inactive' &&
+      (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+    const interval = setInterval(() => { if (visible()) load(true); }, 60000);
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') load(true);
+      if (state === 'active' && visible()) load(true);
     });
     return () => {
       requestRef.current += 1;
