@@ -571,6 +571,21 @@ async function main() {
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'studio-reviews-empty-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        await page.goto(baseUrl);
+        const reviews=page.locator('#avaliacoes');
+        await reviews.scrollIntoViewIfNeeded();
+        await reviews.getByRole('heading',{name:'Histórias de quem nos escolhe.'}).waitFor({state:'visible'});
+        assert(await reviews.getByRole('heading',{name:'Cada atendimento tem uma história.'}).isVisible());
+        assert.equal(await reviews.locator('.review-entry,.review-stars').count(),0,'No fabricated reviews or ratings');
+        const geometry=await page.evaluate(()=>({gap:document.querySelector('#avaliacoes').getBoundingClientRect().top-document.querySelector('#nossa-profissional').getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(geometry.gap)<=1,'Reviews immediately follow the artist profile');
+        assert.equal(geometry.overflow,false);
+        await reviews.getByRole('link',{name:'Reserve seu momento',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+      });
+    }
     await testPage(browser,baseUrl,'legacy-home-links',
       {viewport:{width:390,height:844}},async page=>{
         await page.goto(new URL('/?agendar=1',baseUrl).href);

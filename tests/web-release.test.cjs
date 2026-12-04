@@ -42,6 +42,11 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/RESUME_DELAY=2500/);
     assert.match(landing,/id="nossos-servicos"/);
     assert.match(landing,/id="nossa-profissional"/);
+    assert.match(landing,/id="avaliacoes"/);
+    assert(landing.indexOf('id="nossa-profissional"')<landing.indexOf('id="avaliacoes"'));
+    assert.match(landing,/Cada atendimento tem uma história\./);
+    assert.match(landing,/class="reviews-cta" href="\/app\?agendar=1"/);
+    assert.doesNotMatch(landing,/<article class="review-entry"|aggregateRating|reviewCount|★/);
     assert(landing.indexOf('id="nossos-servicos"')<landing.indexOf('id="nossa-profissional"'));
     assert.match(landing,/Cuidado feito<br>por quem <em>ama\.<\/em>/);
     assert.match(landing,/<h3 class="artist-name">Thalita Rebeca<span/);
@@ -110,4 +115,16 @@ test('release generates index metadata, install manifest and valid PNG dimension
     }
     assert.equal(titles.size,6);assert.equal(descriptions.size,6);
   } finally {fs.rmSync(tmp,{recursive:true,force:true});}
+});
+
+test('public reviews render only explicitly approved real-content entries and escape text',()=>{
+  const {renderPublicReviews}=require('../scripts/public-landing.cjs');
+  assert.match(renderPublicReviews(),/Em breve, este espaço/);
+  const fixture=[{published:true,name:'TESTE <nome>',quote:'TESTE <script>alert(1)</script>',rating:4,source:'TESTE fonte'},{published:false,name:'private fixture',quote:'private fixture',rating:5},{published:true,name:'invalid fixture',quote:'invalid fixture',rating:6}];
+  const html=renderPublicReviews(fixture);
+  assert.equal((html.match(/<article class="review-entry">/g)||[]).length,1);
+  assert.match(html,/4 de 5 estrelas/);
+  assert.match(html,/TESTE &lt;nome&gt;/);
+  assert.match(html,/&lt;script&gt;/);
+  assert.doesNotMatch(html,/<script>|private fixture|invalid fixture|reviews-empty/);
 });
