@@ -8,7 +8,7 @@ alter table public.portfolio_photos enable row level security;
 create policy portfolio_public_read on public.portfolio_photos for select to anon,authenticated using (true);
 create policy portfolio_admin_write on public.portfolio_photos for update to authenticated using ((select auth.uid())='00000000-0000-4000-8000-000000000002') with check ((select auth.uid())='00000000-0000-4000-8000-000000000002');
 grant update on public.portfolio_photos to authenticated;
-\ir ../../supabase/pending/growth_portfolio_image_variants.sql
+\ir ../../supabase/migrations/20261204141307_growth_portfolio_image_variants.sql
 do $$begin
   if (select image_variants from public.portfolio_photos)<>'{}'::jsonb then raise exception 'legacy default changed';end if;
   if has_table_privilege('anon','public.portfolio_photos','UPDATE') then raise exception 'anonymous update grant';end if;
