@@ -65,10 +65,13 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/RESUME_DELAY=2500/);
     assert.match(landing,/id="nossos-servicos"/);
     assert.match(landing,/id="nossa-profissional"/);
-    assert.match(landing,/id="avaliacoes"/);
-    assert(landing.indexOf('id="nossa-profissional"')<landing.indexOf('id="avaliacoes"'));
-    assert.match(landing,/Cada atendimento tem uma história\./);
-    assert.match(landing,/class="reviews-cta" href="\/app\?agendar=1"/);
+    assert.doesNotMatch(landing,/id="avaliacoes"|Cada atendimento tem uma história/);
+    assert.match(landing,/id="duvidas"/);
+    assert.match(landing,/href="\/privacidade\.html">Aviso de Privacidade/);
+    const privacy=fs.readFileSync(path.join(tmp,'dist','privacidade.html'),'utf8');
+    assert.match(privacy,/<h1>Aviso de Privacidade<\/h1>/);
+    assert.match(privacy,/Análise opcional de navegação/);
+    assert.match(privacy,/Fotografias e portfólio/);
     assert.doesNotMatch(landing,/<article class="review-entry"|aggregateRating|reviewCount|★/);
     assert(landing.indexOf('id="nossos-servicos"')<landing.indexOf('id="nossa-profissional"'));
     assert.match(landing,/Cuidado feito<br>por quem <em>ama\.<\/em>/);
