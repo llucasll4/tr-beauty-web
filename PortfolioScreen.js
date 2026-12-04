@@ -713,7 +713,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
     </View>}
     <View style={social.tabs}>
       {[['feed','albums-outline','Feed'],['grid','grid-outline','Explorar'],['saved','bookmark-outline','Favoritos']].map(([key,icon,label])=>
-        <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
+        <TouchableOpacity key={key} onPress={()=>setMode(key)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:mode===key}} style={[social.tab,mode===key&&social.tabActive]}>
           <Ionicons name={icon} size={19} color={mode===key?C.ink:C.mocha}/><Text style={[social.tabText,mode===key&&{color:C.ink}]}>{label}</Text>
         </TouchableOpacity>)}
     </View>

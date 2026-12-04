@@ -454,7 +454,7 @@ async function main() {
           await route.fulfill({status:200,contentType:'image/png',body:png});
         });
         await page.getByRole('button',{name:'Configurações da administração'}).click();
-        await page.getByRole('button',{name:/^Portfólio/}).click();
+        await page.getByRole('button',{name:'Portfólio',exact:true}).click();
         await page.getByText('Gerenciar portfólio',{exact:true}).waitFor({state:'visible'});
         await page.getByRole('button',{name:'Otimizar fotos antigas',exact:true}).click();
         await page.getByText('1 trabalho(s) processado(s). Originais mantidos.',{exact:true}).waitFor({state:'visible',timeout:30000});
