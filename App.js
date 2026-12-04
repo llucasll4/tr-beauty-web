@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,21 +17,17 @@ import {recordGrowth,endGrowthVisit} from './growthAnalytics';
 import AuthScreen from './AuthScreen';
 import CompletePhoneScreen from './CompletePhoneScreen';
 import { normalizeBrazilMobile } from './phoneUtils';
-import ProfileScreen from './ProfileScreen';
 import ClientSettings from './ClientSettings';
 import PrivacyNotice from './PrivacyNotice';
-import AdminManualBooking from './AdminManualBooking';
 import TRPointsDashboard from './TRPointsDashboard';
 import PortfolioScreen from './PortfolioScreen';
 import ClientAppointments from './ClientAppointments';
 import ClientNotifications from './ClientNotifications';
-import AdminNotifications from './AdminNotifications';
 import NailBook from './NailBook';
 import BookingWizard from './BookingWizard';
 import {brandColors as colors, homeColors} from './theme/tokens';
 import styles from './appStyles';
 import HomeScreen from './HomeScreen';
-import AdminScreen from './AdminScreen';
 import {futureDates, initialBookableDate, buildCalendar} from './utils/calendar';
 import {readBookingIntent,saveBookingIntent,clearBookingIntent,matchBookingSlot,validateBookingIntent} from './utils/bookingIntent';
 
@@ -40,6 +36,35 @@ import { useAdminNotifications } from './hooks/useAdminNotifications';
 import { useStudioServices } from './hooks/useStudioServices';
 import { useAdminTodayStats } from './hooks/useAdminTodayStats';
 import { useHomeInspirations } from './hooks/useHomeInspirations';
+
+// Administrative screens are loaded on demand; client booking remains eager.
+const AdminScreen = lazy(() => import('./AdminScreen'));
+const AdminNotifications = lazy(() => import('./AdminNotifications'));
+const AdminManualBooking = lazy(() => import('./AdminManualBooking'));
+
+function ScreenLoading() {
+  return <View style={styles.loadingPage} accessibilityRole="progressbar">
+    <ActivityIndicator size="large" color={colors.mocha}/>
+    <Text style={[styles.subtitle,{marginTop:14}]}>Carregando tela...</Text>
+  </View>;
+}
+
+class ScreenLoadBoundary extends React.Component {
+  state = { failed:false };
+  static getDerivedStateFromError() { return {failed:true}; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <View style={styles.loadingPage}>
+      <Text style={styles.subtitle}>Não foi possível carregar esta tela.</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => {
+        if (Platform.OS==='web' && typeof window!=='undefined') window.location.reload();
+        else this.props.onBack?.();
+      }} style={{padding:16}}>
+        <Text style={{color:colors.mocha,fontWeight:'700'}}>Tentar novamente</Text>
+      </TouchableOpacity>
+    </View>;
+  }
+}
 
 // Cores originais importadas de uma fonte de verdade compartilhada.
 
@@ -331,6 +356,8 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.mainContent}>
+        <ScreenLoadBoundary key={currentScreen} onBack={()=>setCurrentScreen('Home')}>
+        <Suspense fallback={<ScreenLoading/>}>
         {currentScreen === 'Home' && <HomeScreen
           user={user} isAdmin={isAdmin} homeAvatar={homeAvatar}
           displayName={displayName} appAlertsEnabled={appAlertsEnabled}
@@ -510,9 +537,11 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
               <Ionicons name={adminQuickOpen?'close':'add'} color={colors.white} size={32}/>
             </TouchableOpacity>
           </View>}
+        </Suspense>
+        </ScreenLoadBoundary>
       </View>
 
-      {isAdmin && showAdminBookingModal && <AdminManualBooking
+      {isAdmin && showAdminBookingModal && <ScreenLoadBoundary onBack={()=>setShowAdminBookingModal(false)}><Suspense fallback={<ScreenLoading/>}><AdminManualBooking
         visible
         services={services}
         onClose={() => setShowAdminBookingModal(false)}
@@ -524,7 +553,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
           goToAdminSection('agenda');
           setAdminCalendarRefresh(value => value + 1);
         }}
-      />}
+      /></Suspense></ScreenLoadBoundary>}
 
       <PrivacyNotice visible={privacyVisible} onClose={()=>setPrivacyVisible(false)}/>
 

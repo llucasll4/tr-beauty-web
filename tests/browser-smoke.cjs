@@ -405,6 +405,13 @@ async function main() {
       await seoPage.getByRole('heading',{name:'Aviso de Privacidade'}).waitFor({state:'visible'});
       console.log('PASS single-page-static-and-legacy-redirects-and-real-404');
     }finally{await seoContext.close();}
+    // Verify the guest does not fetch the administrative screen chunk at startup.
+    await testPage(browser,baseUrl,'guest-startup-no-admin-chunk',{viewport:{width:390,height:844}},async page=>{
+      await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible',timeout:25000});
+      const scripts=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/_expo/static/js/web/')).map(e=>e.name));
+      assert(scripts.length>0,'Entry scripts were loaded');
+      assert(!scripts.some(s=>/\/AdminScreen-[^/]+\.js(?:$|\?)/i.test(s)),'Admin screen must not load for guests');
+    });
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.goto(baseUrl);
