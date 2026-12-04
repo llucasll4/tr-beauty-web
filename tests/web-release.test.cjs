@@ -28,7 +28,10 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/<a class="editorial-cta" href="\/app">Acesse o App<\/a>/);
     assert.match(landing,/href="\/contato#endereco">Endereço/);
     assert.match(landing,/href="\/sobre">O Studio/);
-    assert.doesNotMatch(landing,/storage\/v1\/object\/public\/portfolio\//);
+    assert.match(landing,/id="public-portfolio"/);
+    assert.match(landing,/aria-label="Foto anterior"/);
+    assert.match(landing,/aria-label="Próxima foto"/);
+    assert.match(landing,/rest\/v1\/portfolio_photos/);
     const portrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-banner-1600.webp'));
     assert.equal(portrait.toString('ascii',0,4),'RIFF');
     assert.equal(portrait.toString('ascii',8,12),'WEBP');

@@ -445,6 +445,34 @@ async function main() {
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
       });
     }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'public-portfolio-carousel-'+viewport.width,{viewport},async page=>{
+        let reads=0;
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',async route=>{
+          const request=route.request();const u=new URL(request.url());
+          if(u.searchParams.get('select')!=='id,title,image_path,extra_image_paths,image_variants')return route.fallback();
+          reads++;
+          assert.equal(request.method(),'GET');
+          assert.equal(request.headers().authorization,undefined,'No session credential needed');
+          await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([
+            {id:'1',title:'Trabalho 1',image_path:'works/one.png',extra_image_paths:['works/extra.png'],image_variants:{'works/one.png':{feed:'works/variants/one/feed.webp'}}},
+            ...Array.from({length:5},(_,i)=>({id:String(i+2),title:'Trabalho '+(i+2),image_path:'works/photo-'+(i+2)+'.png',extra_image_paths:[],image_variants:{}}))
+          ])});
+        });
+        await page.goto(baseUrl);
+        const gallery=page.locator('#public-portfolio');await gallery.scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-slide img').length===7);
+        assert.equal(reads,1);
+        assert.equal(await gallery.locator('img').first().getAttribute('src'),'https://example.supabase.co/storage/v1/object/public/portfolio/works/variants/one/feed.webp');
+        assert.equal(await gallery.locator('img[loading="lazy"]').count(),7);
+        const rail=gallery.locator('.portfolio-rail');const before=await rail.evaluate(e=>e.scrollLeft);
+        await gallery.getByRole('button',{name:'Próxima foto',exact:true}).click();
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+10,before);
+        await gallery.getByRole('button',{name:'Foto anterior',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft<=2);
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      });
+    }
     await testPage(browser,baseUrl,'legacy-home-links',
       {viewport:{width:390,height:844}},async page=>{
         await page.goto(new URL('/?agendar=1',baseUrl).href);
