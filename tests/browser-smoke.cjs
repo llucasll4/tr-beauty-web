@@ -543,10 +543,11 @@ async function main() {
         const selected=await scroll();await page.waitForTimeout(700);assert.equal(await scroll(),selected,'Second arrow restarts idle delay');
         await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,selected,{timeout:5000});
         const resumed=await scroll();assert(resumed>selected&&resumed<selected+100,'Resumes from the selected position');
-        await section.getByRole('button',{name:'Pausar movimento automático',exact:true}).click();
-        await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).waitFor({state:'visible'});
-        const explicit=await scroll();await page.waitForTimeout(2800);assert.equal(await scroll(),explicit,'Explicit accessibility pause stays paused');
-        await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).click();
+        assert.equal(await section.locator('[data-playback],.portfolio-playback').count(),0,'No visible playback control');
+        await rail.focus();
+        await rail.press('Space');
+        const explicit=await scroll();await page.waitForTimeout(2800);assert.equal(await scroll(),explicit,'Keyboard pause remains available');
+        await rail.press('Space');
         await page.waitForFunction(x=>Math.abs(document.querySelector('.portfolio-rail').scrollLeft-x)>12,explicit,{timeout:5000});
         await page.emulateMedia({reducedMotion:'reduce'});
         await page.waitForFunction(()=>document.querySelectorAll('.portfolio-repeat').length===0);
@@ -674,6 +675,11 @@ async function main() {
         const g=await page.evaluate(()=>{const a=document.querySelector('#endereco'),f=document.querySelector('#contato'),ar=a.getBoundingClientRect(),fr=f.getBoundingClientRect();return {gap:fr.top-ar.bottom,aw:ar.width,fw:fr.width,overflow:document.documentElement.scrollWidth>innerWidth,bg:getComputedStyle(f).backgroundColor};});
         assert(Math.abs(g.gap)<=1&&Math.abs(g.aw-viewport.width)<=1&&Math.abs(g.fw-viewport.width)<=1);
         assert.equal(g.overflow,false);assert.equal(g.bg,'rgb(64, 40, 22)');
+        const bottom=await page.evaluate(()=>({root:getComputedStyle(document.documentElement).backgroundColor,body:getComputedStyle(document.body).backgroundColor,main:getComputedStyle(document.querySelector('main')).backgroundColor,tail:document.documentElement.scrollHeight-(document.querySelector('#contato').getBoundingClientRect().bottom+scrollY)}));
+        assert.equal(bottom.root,g.bg,'Root background matches footer during overscroll');
+        assert.equal(bottom.body,g.bg,'No white body background below footer');
+        assert.equal(bottom.main,'rgb(250, 249, 245)','Existing cream sections preserved');
+        assert(Math.abs(bottom.tail)<=1,'Footer reaches document bottom');
         await footer.getByRole('link',{name:'Área da cliente e preferências de privacidade'}).click();
         assert.equal(new URL(page.url()).pathname,'/app');
       });
