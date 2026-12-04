@@ -262,7 +262,7 @@ export default function HomeScreen({
       <View style={styles.studioInfoCard}>
         <View style={styles.studioInfoHeader}>
           <View style={styles.studioInfoLogo}>
-            <Ionicons name="sparkles-outline" color={colors.mocha} size={22}/>
+            <Image source={{uri:"/tr-icon-v2-192.png"}} style={{width:46,height:46,borderRadius:23}} resizeMode="contain" accessibilityLabel="TR Beauty Nail Design"/>
           </View>
           <View style={{flex:1}}>
             <Text style={styles.studioInfoHeading}>TR Beauty Concept</Text>

@@ -98,7 +98,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.doesNotMatch(landing,/<script[^>]*src=|_expo\/static|service_role/);
     assert.match(html,/name="robots" content="noindex,follow"/);
     assert.match(html,/lang="pt-BR"/);
-    assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/social-cover\.png"/);
+    assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/social-cover-v2\.png"/);
     assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/);
     assert.match(html,/<script src="\/_expo\/main.js" defer>/);
     assert.match(html,/"@type":"NailSalon"/);
@@ -113,7 +113,15 @@ test('release generates index metadata, install manifest and valid PNG dimension
       assert.equal(require('node:crypto').createHash('sha256').update(icon).digest('hex'),expectedHashes[n]);
       assert.deepEqual(icon,fs.readFileSync(path.join(tmp,'dist','tr-icon-'+n+'.png')));
     }
-    for(const [name,w,h] of [['tr-icon-192.png',192,192],['tr-icon-512.png',512,512],['social-cover.png',1200,630]]){
+    for(const page of [html,landing]){
+      assert.ok(page.includes('property="og:image" content="https://trbeautyconcept.com.br/social-cover-v2.png"'));
+      assert.ok(page.includes('property="og:image:width" content="512"'));
+      assert.ok(page.includes('property="og:image:height" content="512"'));
+      assert.ok(page.includes('name="twitter:image" content="https://trbeautyconcept.com.br/social-cover-v2.png"'));
+      assert.doesNotMatch(page,/Monograma TR Beauty Concept/);
+    }
+    for(const cover of ['social-cover.png','social-cover-v2.png']) assert.deepEqual(fs.readFileSync(path.join(tmp,'dist',cover)),fs.readFileSync(path.join(tmp,'dist','tr-icon-v2-512.png')));
+    for(const [name,w,h] of [['tr-icon-192.png',192,192],['tr-icon-512.png',512,512],['social-cover.png',512,512],['social-cover-v2.png',512,512]]){
       const png=fs.readFileSync(path.join(tmp,'dist',name));assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);
     }
