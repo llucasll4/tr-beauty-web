@@ -69,11 +69,11 @@ export default function ProfileScreen({user,onLogout,onAvatarChange=()=>{},onNam
  const avatarUrl=optimisticAvatar || (avatarPath
    ? supabase.storage.from('avatars').getPublicUrl(avatarPath).data.publicUrl+'?v='+avatarVersion
    : null);
- const avatarName=(name.trim() || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'TR').trim();
+ const avatarName=(name.trim() || user?.user_metadata?.full_name || user?.email?.split('@')[0] || '').trim();
  const avatarWords=avatarName.split(/\s+/).filter(Boolean);
  const initials=(avatarWords.length>1
    ? (avatarWords[0].charAt(0)+avatarWords[avatarWords.length-1].charAt(0))
-   : (avatarWords[0]||'TR').slice(0,2)).toLocaleUpperCase('pt-BR');
+   : (avatarWords[0]||'').slice(0,2)).toLocaleUpperCase('pt-BR');
  useEffect(()=>{
    if(editorOpen&&editorImage&&previewCanvas.current) {
      try{drawCrop(previewCanvas.current,editorImage,zoom,cropX,cropY);}
@@ -177,7 +177,8 @@ export default function ProfileScreen({user,onLogout,onAvatarChange=()=>{},onNam
     <View style={s.avatarFrame}>
       {avatarUrl
         ? <Image source={{uri:avatarUrl}} style={s.avatar} accessibilityLabel="Minha foto de perfil"/>
-        : <View style={[s.avatar,s.emptyAvatar]}><Text style={s.initials}>{initials}</Text></View>}
+        : initials ? <View style={[s.avatar,s.emptyAvatar]}><Text style={s.initials}>{initials}</Text></View>
+        : <Image source={{uri:"/tr-icon-v2-192.png"}} style={s.avatar} resizeMode="contain" accessibilityLabel="TR Beauty Nail Design"/>}
       {Platform.OS==='web' && <TouchableOpacity style={s.cameraButton}
         accessibilityRole="button" accessibilityLabel="Alterar foto de perfil"
         disabled={busy} onPress={()=>photoInputRef.current?.click()}>
