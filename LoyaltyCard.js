@@ -87,7 +87,8 @@ export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }
             </View>
             <View style={s.track} accessibilityRole="progressbar"
               accessibilityLabel="Progresso do nível"
-              accessibilityValue={{min:0,max:100,now:Math.round(vip.progress)}}>
+              accessibilityValue={{min:0,max:100,now:Math.round(vip.progress)}}
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(vip.progress)}>
               <View style={[s.fill,{width:vip.progress+'%'}]}/>
             </View>
             {vip.nextTier ? <>
