@@ -1039,6 +1039,10 @@ async function main() {
         assert.equal(await progress.getAttribute('aria-valuenow'),'70');
         assert.equal(await page.getByText('Recompensas com seu saldo',{exact:true}).count(),0,'Home only shows the level goal');
         await page.getByRole('button',{name:'Atualizar TR Points'}).waitFor({state:'visible'});
+        const refreshRequest=page.waitForRequest(r=>r.url().includes('/rpc/get_my_vip_summary'));
+        await page.getByRole('button',{name:'Atualizar TR Points'}).click();
+        await refreshRequest;
+        await page.getByText(/Faltam 150 pontos para subir de nível/).waitFor({state:'visible'});
         await page.getByRole('button',{name:'Ver serviços do TR Points'}).click();
         await page.getByText('Meus TR Points',{exact:true}).waitFor({state:'visible'});
         await page.getByText('Serviços concluídos',{exact:true}).waitFor({state:'visible'});
