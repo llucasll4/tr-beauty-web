@@ -1,0 +1,47 @@
+name: TR Beauty — Public Lighthouse baseline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/growth-lighthouse.yml'
+      - 'scripts/check-web-budget.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  public-baseline:
+    name: public-lighthouse-baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Audit public production URL (mobile, no login)
+        run: |
+          set -euo pipefail
+          mkdir -p lighthouse
+          google-chrome --version
+          npx --yes lighthouse@12.8.2 https://trbeautyconcept.com.br/ \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=json --output-path=./lighthouse/mobile.json --quiet
+          node <<'NODE'
+          const r=require('./lighthouse/mobile.json');
+          if(r.runtimeError)throw Error(r.runtimeError.message);
+          const url=new URL(r.finalDisplayedUrl||r.finalUrl);
+          if(url.hostname!=='trbeautyconcept.com.br')throw Error('Unexpected audit destination');
+          const scores=Object.fromEntries(Object.entries(r.categories).map(([id,c])=>[id,c.score===null?null:Math.round(c.score*100)]));
+          const metrics=Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'].map(id=>[id,r.audits[id]?.numericValue??null]));
+          console.log('PUBLIC_LIGHTHOUSE '+JSON.stringify({url:url.origin+url.pathname,fetchTime:r.fetchTime,version:r.lighthouseVersion,scores,metrics}));
+          console.log('Synthetic mobile lab result, not field CWV or a preview deployment.');
+          NODE
+      - name: Retain public audit report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: public-lighthouse-baseline
+          path: lighthouse/mobile.json
+          if-no-files-found: ignore
+          retention-days: 7
