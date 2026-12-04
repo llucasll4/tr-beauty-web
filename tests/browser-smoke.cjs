@@ -428,7 +428,7 @@ async function main() {
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
     // The public first fold must adapt to wide and short desktop browsers.
-    for(const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1024,height:600},{width:320,height:640}]){
+    for(const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1024,height:600},{width:320,height:640},{width:320,height:568},{width:390,height:667},{width:390,height:844},{width:430,height:932}]){
       await testPage(browser,baseUrl,'editorial-responsive-'+viewport.width+'x'+viewport.height,{viewport},async page=>{
         await page.goto(baseUrl);
         await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
@@ -438,14 +438,35 @@ async function main() {
         });
         assert(geometry.scrollWidth<=viewport.width,'No horizontal overflow');
         assert(Math.abs(geometry.hero.w-viewport.width)<=1,'Hero spans the entire viewport');
-        if(viewport.width>=760){
-          assert.equal(geometry.headerPosition,'absolute','Header overlays the hero');
+        {
+          assert.equal(geometry.headerPosition,'absolute','Header overlays the hero on desktop AND mobile');
           assert(Math.abs(geometry.hero.y-geometry.header.y)<=1,'Header and hero share the top edge');
           assert.equal(geometry.objectFit,'cover','Full-width landscape photo retains its aspect ratio');
           assert(geometry.cta.bottom<=viewport.height,'CTA visible in first fold');
           assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
           assert(Math.abs(geometry.photo.w-geometry.hero.w)<=1&&Math.abs(geometry.photo.h-geometry.hero.h)<=1,'Banner fills stage without side margins');
           assert(await page.locator('.editorial-hero img').evaluate(img=>img.naturalWidth===1600&&img.naturalHeight===750),'Original landscape aspect ratio preserved');
+        }
+        if(viewport.width<760){
+          const mobile=await page.evaluate(()=>{
+            const header=document.querySelector('.editorial-header'),nav=document.querySelector('.editorial-nav'),brand=document.querySelector('.editorial-brand'),profile=document.querySelector('.editorial-profile');
+            const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
+            return {background:getComputedStyle(header).backgroundColor,nav:rect(nav),brand:rect(brand),profile:rect(profile),links:[...nav.querySelectorAll(':scope>a,:scope>details>summary')].map(rect),divider:document.querySelector('#public-portfolio').getBoundingClientRect().top-document.querySelector('.editorial-stage').getBoundingClientRect().bottom};
+          });
+          assert.equal(mobile.background,'rgba(0, 0, 0, 0)','No detached beige header');
+          assert(geometry.hero.h>=viewport.height*.88&&geometry.hero.h<=viewport.height,'Integrated first fold fills mobile viewport');
+          assert(mobile.brand.right<=mobile.profile.left+1,'Logo and profile do not overlap');
+          assert.equal(mobile.links.length,5);
+          assert(mobile.links.every(r=>r.left>=-1&&r.right<=viewport.width+1&&Math.abs(r.top-mobile.links[0].top)<=1),'Five menu items fit one row');
+          assert(Math.abs(mobile.divider)<=1,'Gallery starts directly after cover');
+          const nav=page.locator('.editorial-nav');
+          await nav.getByLabel('Serviços',{exact:true}).click();
+          const menu=nav.getByRole('link',{name:'Banho de gel',exact:true});await menu.waitFor({state:'visible'});
+          const bounds=await menu.boundingBox();assert(bounds.x>=0&&bounds.x+bounds.width<=viewport.width+1,'Dropdown fits mobile');
+          await menu.click();
+          assert.equal(new URL(page.url()).hash,'#banho-de-gel');
+          assert.equal(await page.locator('#banho-de-gel').evaluate(e=>e.open),true);
+          await page.goto(baseUrl);
         }
         await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
