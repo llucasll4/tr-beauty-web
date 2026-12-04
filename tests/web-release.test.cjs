@@ -32,6 +32,13 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="#nossa-profissional">Especialista/);
     assert.match(landing,/href="#contato">Contato/);
     assert.match(landing,/id="endereco"/);
+    const footer=landing.slice(landing.indexOf('<section class="studio-address"'),landing.indexOf('</footer>')+9);
+    assert.match(footer,/<h2 id="address-title">ENDEREÇO<\/h2>/);
+    assert.match(footer,/<footer class="studio-footer" id="contato"/);
+    assert.match(footer,/href="https:\/\/wa\.me\/5511946901167" aria-label="WhatsApp"><svg/);
+    assert.match(footer,/href="https:\/\/www\.instagram\.com\/__thalitanaildesign\/" aria-label="Instagram"><svg/);
+    assert.match(footer,/href="\/app">Área da cliente e preferências de privacidade/);
+    assert.doesNotMatch(footer.replace(/<[^>]*>/g,''),/5511946901167|94690-1167|horário|HORÁRIO|WhatsApp:/i);
     assert.match(landing,/Rua Santa Cruz, 537/);
     assert.match(landing,/google\.com\/maps\/search/);
     for(const slug of ['alongamento-f1','banho-de-gel','esmaltacao-em-gel']){
