@@ -39,7 +39,7 @@ function isUpcoming(item, now) {
     (item.status === 'pending' || item.status === 'confirmed');
 }
 
-export default function ClientAppointments({ userId, onNewBooking, onWaitlistBook, onRescheduled = () => {}, refreshSignal = 0, notice = '' }) {
+export default function ClientAppointments({ userId, activeServices=[], onRepeat, onNewBooking, onWaitlistBook, onRescheduled = () => {}, refreshSignal = 0, notice = '' }) {
   const [appointments, setAppointments] = useState([]);
   const [view, setView] = useState('upcoming');
   const [loading, setLoading] = useState(true);
@@ -53,7 +53,7 @@ export default function ClientAppointments({ userId, onNewBooking, onWaitlistBoo
   const PAGE_SIZE = 50;
   const getPage = useCallback(async (from) => {
     return await supabase.from('appointments')
-      .select('id,starts_at,ends_at,status,price_at_booking,points_redeemed,services(name)')
+      .select('id,service_id,starts_at,ends_at,status,price_at_booking,points_redeemed,services(name)')
       .eq('client_id', userId)
       .order('starts_at', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
@@ -224,7 +224,15 @@ export default function ClientAppointments({ userId, onNewBooking, onWaitlistBoo
                     load();
                   }}/>} 
               </>}
-              {item.status === 'completed' && Date.parse(item.ends_at)<=Date.now() && <ClientReview appointmentId={item.id}/>}
+              {item.status === 'completed' && Date.parse(item.ends_at)<=Date.now() && <>
+                {onRepeat&&activeServices.some(service=>service.id===item.service_id&&service.active)&&<TouchableOpacity
+                  accessibilityRole="button" accessibilityLabel={'Repetir '+serviceName(item.services)}
+                  onPress={()=>onRepeat(item.service_id)} style={s.rescheduleButton}>
+                  <Ionicons name="repeat-outline" color={C.mocha} size={18}/>
+                  <Text style={s.rescheduleButtonText}>Agendar este serviço novamente</Text>
+                </TouchableOpacity>}
+                <ClientReview appointmentId={item.id}/>
+              </>}
               {item.status === 'pending' && (
                 <Text style={s.statusNote}>O estúdio ainda precisa confirmar seu pedido.</Text>
               )}

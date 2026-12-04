@@ -24,7 +24,7 @@ export default function HomeScreen({
   setCurrentScreen, setAdminSection, setNotificationReturnScreen,
   setBookingView, setBookingSuccess, setPointsInitialTab,
   setPointsReturnScreen, setShowAdminBookingModal, setSelectedServiceId,
-  setSelectedTime, setPaymentMethod, setBookingStartStep, setPrivacyVisible,
+  setSelectedTime, setPaymentMethod, setBookingStartStep, setPrivacyVisible, onStartKnownService,
   money
 }) {
   const [installHelp,setInstallHelp] = useState(false);
@@ -105,14 +105,7 @@ export default function HomeScreen({
         />
         <ClientMaintenanceSuggestion userId={user.id}
           refreshSignal={myAppointmentsRefresh}
-          onStartBooking={()=>{
-            setSelectedTime(null);
-            setPaymentMethod('cash');
-            setBookingStartStep(1);
-            setBookingSuccess('');
-            setBookingView('new');
-            setCurrentScreen('Booking');
-          }}
+          onStartBooking={serviceId=>onStartKnownService(serviceId)}
         />
         <ClientCampaignCard userId={user.id}
           onStartBooking={()=>{
@@ -125,6 +118,8 @@ export default function HomeScreen({
           }}
         />
         <LoyaltyCard userId={user.id} refreshSignal={myAppointmentsRefresh}
+          services={servicesLoading||serviceError?[]:activeServices}
+          onRedeemService={serviceId=>onStartKnownService(serviceId,'points')}
           onOpenDetails={() => {
           setPointsInitialTab('ledger');
           setPointsReturnScreen('Home');

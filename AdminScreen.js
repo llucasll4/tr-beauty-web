@@ -15,6 +15,7 @@ import AdminDeliveryMonitor from './AdminDeliveryMonitor';
 import AdminCampaigns from './AdminCampaigns';
 import AdminIntelligentManagement from './IntelligentManagement';
 import AdminGrowthFunnel from './AdminGrowthFunnel';
+import AdminRetention from './AdminRetention';
 import NailBook from './NailBook';
 import ProfileScreen from './ProfileScreen';
 
@@ -115,6 +116,7 @@ export default function AdminScreen({
           ['campanhas','megaphone-outline','Campanhas','Novidades no aplicativo com autorização da cliente'],
           ['portfolio','images-outline','Portfólio','Fotos e inspirações'],
           ['growth','stats-chart-outline','Funil de agendamento','Indicadores agregados de conversão'],
+          ['retention','repeat-outline','Manutenção e retenção','Configure o retorno de cada serviço'],
           ['nailbook','book-outline','Nail Book','Histórico e inspirações'],
         ].map(([id,icon,label,description]) =>
           <TouchableOpacity key={id} accessibilityRole="button"
@@ -136,6 +138,7 @@ export default function AdminScreen({
       {adminSection === 'clientes' && <AdminClients />}
       {adminSection === 'portfolio' && <PortfolioScreen adminMode services={services} />}
       {adminSection === 'growth' && <AdminGrowthFunnel onBack={()=>goToAdminSection('configuracoes')}/>}
+      {adminSection === 'retention' && <AdminRetention services={services} loading={servicesLoading} error={serviceError} onRefresh={loadServices} onBack={()=>goToAdminSection('configuracoes')} onEdit={service=>{goToAdminSection('servicos');beginEditService(service);}}/>}
       {adminSection === 'financeiro' && <FinancialDashboard userId={user?.id} />}
       {adminSection === 'pontos' && <AdminPointsPrices services={services} onSaved={loadServices} />}
       {adminSection === 'whatsapp' && <AdminWhatsApp/>}

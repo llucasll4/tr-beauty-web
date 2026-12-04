@@ -112,7 +112,7 @@ async function mockSupabase(page, role) {
       code = 400;
     } else if (url.pathname.includes('/rest/v1/rpc/')) {
       data = entity === 'get_my_loyalty'
-        ? {balance:0,enabled:true,lifetime_points:0}
+        ? {balance:role==='retention-reward'?350:0,enabled:true,lifetime_points:role==='retention-reward'?350:0}
         : entity === 'growth_funnel_summary' ? {days:request.postDataJSON()?.p_days||7,stages:{home_view:10,booking_started:7,service_selected:5,auth_started:4,auth_completed:3,availability_view:3,slot_selected:2,booking_submitted:2}}
         : entity === 'available_slots' ? []
         : entity === 'available_reschedule_slots' ? [{
@@ -213,7 +213,15 @@ async function mockSupabase(page, role) {
           data = [];
           break;
         case 'appointments':
-          if((role==='maintenance'||role==='maintenance-booked')
+          if(role==='retention-history'&&(url.searchParams.get('select')||'').includes('price_at_booking')){
+            data=[{
+              id:'00000000-0000-4000-8000-000000008896',client_id:'00000000-0000-4000-8000-000000000001',
+              service_id:testServices[1].id,starts_at:new Date(Date.now()-20*86400000).toISOString(),ends_at:new Date(Date.now()-20*86400000+7200000).toISOString(),status:'completed',price_at_booking:160,points_redeemed:null,services:{name:'Alongamento'}
+            },{
+              id:'00000000-0000-4000-8000-000000008897',client_id:'00000000-0000-4000-8000-000000000001',
+              service_id:'00000000-0000-4000-8000-000000000999',starts_at:new Date(Date.now()-40*86400000).toISOString(),ends_at:new Date(Date.now()-40*86400000+3600000).toISOString(),status:'completed',price_at_booking:70,points_redeemed:null,services:{name:'Serviço antigo'}
+            }];
+          }else if((role==='maintenance'||role==='maintenance-booked')
               && (url.searchParams.get('status')||'').includes('completed')){
             data=[{
               id:'00000000-0000-4000-8000-000000008894',
@@ -598,9 +606,53 @@ async function main() {
           .waitFor({state:'visible'});
         await page.getByText('Sugestão de manutenção do estúdio',{exact:true})
           .waitFor({state:'visible'});
+        const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[0].id);
         await page.getByRole('button',{name:'Escolher serviço e horário de manutenção'}).click();
-        await page.getByPlaceholder('Buscar serviço de unhas...').waitFor({state:'visible'});
+        await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
+        await availability;
         assert.equal(bookings.length,0,'Suggestion must never auto-book an appointment');
+      });
+    await testPage(browser,baseUrl,'retention-history-repeat',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'retention-history'},async page=>{
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        let bookings=0;
+        page.on('request',r=>{if(r.url().includes('/rpc/book_appointment'))bookings++;});
+        await page.getByRole('button',{name:'Reservas',exact:true}).last().click();
+        await page.getByRole('button',{name:/Histórico \(/}).click();
+        const repeat=page.getByRole('button',{name:'Repetir Alongamento',exact:true});
+        await repeat.waitFor({state:'visible'});
+        assert.equal(await page.getByRole('button',{name:'Repetir Serviço antigo',exact:true}).count(),0,'Inactive service must not be offered');
+        await page.getByRole('button',{name:'Avaliar atendimento',exact:true}).first().waitFor({state:'visible'});
+        const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[1].id);
+        await repeat.click();
+        await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
+        await availability;
+        assert.equal(bookings,0,'Repeat is navigation only');
+      });
+    await testPage(browser,baseUrl,'retention-loyalty-reward',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'retention-reward'},async page=>{
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        await page.getByText('Banho de Gel · 300 pts',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('1 serviço(s) disponível(is) para resgate com seu saldo.',{exact:true}).waitFor({state:'visible'});
+        const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[0].id);
+        let bookings=0;
+        page.on('request',r=>{if(r.url().includes('/rpc/book_appointment'))bookings++;});
+        await page.getByRole('button',{name:'Agendar Banho de Gel com TR Points',exact:true}).click();
+        await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
+        await availability;
+        assert.equal(bookings,0,'Reward preview must not redeem or reserve');
+      });
+    await testPage(browser,baseUrl,'admin-retention-setup',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'admin'},async page=>{
+        await page.getByText('Painel Admin 👩‍💻').waitFor({state:'visible',timeout:25000});
+        await page.getByRole('button',{name:'Configurações da administração'}).click();
+        await page.getByRole('button',{name:'Manutenção e retenção',exact:true}).click();
+        await page.getByText('1 de 2',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Sem sugestão de retorno',{exact:true}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Configurar manutenção de Alongamento',exact:true}).click();
+        await page.getByText('Editar serviço',{exact:true}).waitFor({state:'visible'});
+        const cadence=page.getByLabel('Sugerir manutenção após (dias, opcional)',{exact:true});
+        assert.equal(await cadence.inputValue(),'');
       });
     await testPage(browser,baseUrl,'client-maintenance-already-booked',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'maintenance-booked'},
