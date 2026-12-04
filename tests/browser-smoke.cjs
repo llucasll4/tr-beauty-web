@@ -119,6 +119,7 @@ async function mockSupabase(page, role) {
     } else if (url.pathname.includes('/rest/v1/rpc/')) {
       data = entity === 'get_my_loyalty'
         ? {balance:role==='retention-reward'?350:0,enabled:true,lifetime_points:role==='retention-reward'?350:0}
+        : entity === 'get_my_vip_summary' ? {lifetime_points:role==='retention-reward'?350:0}
         : entity === 'growth_funnel_summary' ? {days:request.postDataJSON()?.p_days||7,stages:{home_view:10,booking_started:7,service_selected:5,auth_started:4,auth_completed:3,availability_view:3,slot_selected:2,booking_submitted:2}}
         : entity === 'public_available_slots' ? [{starts_at:request.postDataJSON().p_date+'T23:00:00.000Z'}]
         : entity === 'available_slots' ? (role==='public-return'?[{starts_at:request.postDataJSON().p_date+'T23:00:00.000Z'}]:[])
@@ -187,6 +188,7 @@ async function mockSupabase(page, role) {
     } else {
       switch (entity) {
         case 'services': data = testServices; break;
+        case 'vip_settings': data = accept.includes('vnd.pgrst.object')?{silver_points:500,gold_points:1000}:[{silver_points:500,gold_points:1000}]; break;
         case 'business_hours': data = [2,3,4,5,6].map(weekday => ({weekday,enabled:true})); break;
         case 'profiles':
           data = {
@@ -1010,7 +1012,7 @@ async function main() {
     await testPage(browser,baseUrl,'retention-loyalty-reward',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'retention-reward'},async page=>{
         await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
-        await page.getByText(/Faltam .* pontos para subir de nível/).waitFor({state:'visible'});
+        await page.getByText(/Faltam 150 pontos para subir de nível/).waitFor({state:'visible'});
         assert.equal(await page.getByText('Recompensas com seu saldo',{exact:true}).count(),0,'Home only shows the level goal');
         await page.getByRole('button',{name:'Atualizar TR Points'}).waitFor({state:'visible'});
         await page.getByRole('button',{name:'Ver serviços do TR Points'}).click();
