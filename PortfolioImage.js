@@ -3,10 +3,12 @@ import {Image,Platform,View,Text} from 'react-native';
 
 const base={width:'100%',height:'100%',position:'absolute',top:0,left:0};
 const fallback={justifyContent:'center',alignItems:'center',backgroundColor:'#F2ECE6'};
-function WebImage({uri,style,resizeMode,label,eager}){
+function WebImage({uri,fallbackUri,style,resizeMode,label,eager}){
   const host=useRef(null);
   const [visible,setVisible]=useState(eager);
   const [failed,setFailed]=useState(false);
+  const [useFallback,setUseFallback]=useState(false);
+  const source=useFallback&&fallbackUri?fallbackUri:uri;
   useEffect(()=>{
     if(visible||!uri)return;
     if(eager||typeof IntersectionObserver==='undefined'){setVisible(true);return;}
@@ -21,16 +23,16 @@ function WebImage({uri,style,resizeMode,label,eager}){
   return <View style={[style,fallback,{overflow:'hidden',position:'relative'}]}>
     {React.createElement('div',{ref:host,style:base},
       visible&&uri&&!failed?React.createElement('img',{
-        src:uri,alt:label||'',decoding:'async',loading:eager?'eager':'lazy',
-        fetchPriority:eager?'high':'auto',draggable:false,onError:()=>setFailed(true),
+        src:source,alt:label||'',decoding:'async',loading:eager?'eager':'lazy',
+        fetchPriority:eager?'high':'auto',draggable:false,onError:()=>{if(!useFallback&&fallbackUri&&fallbackUri!==uri)setUseFallback(true);else setFailed(true);},
         style:{...base,objectFit:resizeMode==='contain'?'contain':'cover',display:'block'}
       }):null)}
     {(failed||!uri)&&<Text style={{color:'#756B65',fontSize:12}}>Foto indisponível</Text>}
   </View>;
 }
-export default memo(function PortfolioImage({uri,style,resizeMode='cover',label,eager=false}){
-  if(Platform.OS==='web')return <WebImage key={uri||'missing'} {...{uri,style,resizeMode,label,eager}}/>;
-  return <Image source={uri?{uri}:undefined} style={style} resizeMode={resizeMode} accessibilityLabel={label}/>;
+export default memo(function PortfolioImage({uri,fallbackUri,style,resizeMode='cover',label,eager=false}){
+  if(Platform.OS==='web')return <WebImage key={uri||'missing'} {...{uri,fallbackUri,style,resizeMode,label,eager}}/>;
+  return <Image source={(fallbackUri||uri)?{uri:fallbackUri||uri}:undefined} style={style} resizeMode={resizeMode} accessibilityLabel={label}/>;
 });
 
 // Optimize new uploads without paid server transforms; never enlarge images.

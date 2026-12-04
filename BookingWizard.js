@@ -7,6 +7,8 @@ import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 import { palette } from './theme/tokens';
 import {WaitlistJoin} from './IntelligentManagement';
+import PortfolioImage from './PortfolioImage';
+import {portfolioImageUrls} from './portfolioImageVariants';
 
 // Mesma linguagem de composição das quatro telas de referência,
 // usando a paleta creme, nude e café da TR Beauty Concept.
@@ -43,11 +45,11 @@ function categoryFor(s){
   return 'Unhas';
 }
 function ServicePhoto({serviceId, photos, large=false}){
-  const uri=photos[serviceId];
+  const photo=photos[serviceId];
   return (
     <View style={[s.photo,large&&s.photoLarge]}>
-      {uri?<Image source={{uri}} style={s.photoImage} resizeMode="cover"
-        accessibilityLabel="Foto do trabalho do serviço"/>:
+      {photo?<PortfolioImage {...portfolioImageUrls(photo,large?'feed':'thumb')} style={s.photoImage} resizeMode="cover"
+        label="Foto do trabalho do serviço"/>:
         <View style={s.photoFallback}>
           <Ionicons name="sparkles-outline" size={large?29:23} color={C.mocha}/>
         </View>}
@@ -90,15 +92,14 @@ export default function BookingWizard({
     if(!active.length)return()=>{mounted=false;};
     (async()=>{
       const {data,error:err}=await supabase.from('portfolio_photos')
-        .select('service_id,image_path,created_at')
+        .select('service_id,image_path,created_at,image_variants')
         .in('service_id',active.map(x=>x.id))
         .order('created_at',{ascending:false});
       if(err||!mounted)return;
       const mapped={};
       for(const photo of data||[]){
         if(!photo.service_id||!photo.image_path||mapped[photo.service_id])continue;
-        mapped[photo.service_id]=supabase.storage.from('portfolio')
-          .getPublicUrl(photo.image_path).data.publicUrl;
+        mapped[photo.service_id]=photo;
       }
       setPhotos(mapped);
     })();

@@ -10,7 +10,7 @@ async function loadInspirations(){
   if(inFlight)return inFlight;
   inFlight=(async()=>{
     const {data,error}=await supabase.from('portfolio_photos')
-      .select('id,title,image_path')
+      .select('id,title,image_path,image_variants')
       .order('sort_order',{ascending:true})
       .order('created_at',{ascending:false}).limit(6);
     if(error)throw error;

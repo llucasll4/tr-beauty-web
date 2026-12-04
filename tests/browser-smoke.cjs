@@ -203,6 +203,7 @@ async function mockSupabase(page, role) {
             id:'00000000-0000-4000-8000-000000000'+String(500+i),
             title:'Inspiração teste '+(i+1),caption:'Foto fictícia de teste',
             image_path:'works/test-'+(i+1)+'.png',extra_image_paths:[],like_count:0,
+            image_variants:i===0?{'works/test-1.png':{thumb:'works/variants/test-1/thumb.webp',feed:'works/variants/test-1/feed.webp',detail:'works/variants/test-1/detail.webp'}}:{},
             service_id:testServices[i%2].id,sort_order:i,created_at:new Date(Date.UTC(2026,0,20-i)).toISOString(),
           })):[];
           break;
@@ -398,6 +399,70 @@ async function main() {
         await page.getByRole('button',{name:'Galeria',exact:true}).last().click();
         await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
         assert.equal(galleryReads,1,'Reopening gallery must reuse short-lived public cache');
+      });
+    await testPage(browser,baseUrl,'gallery-image-variants',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'gallery'},
+      async page=>{
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        // Simulate an unavailable optimized detail file. The original must appear instead.
+        await page.route('**/works/variants/test-1/detail.webp',route=>route.fulfill({status:404,body:'missing'}));
+        await page.getByRole('button',{name:'Galeria',exact:true}).last().click();
+        const feed=page.locator('img[alt="Inspiração teste 1"][src*="/feed.webp"]');
+        await feed.waitFor({state:'attached'});
+        await page.getByRole('button',{name:'Explorar',exact:true}).click();
+        await page.locator('img[alt="Inspiração teste 1"][src*="/thumb.webp"]').waitFor({state:'attached'});
+        await page.getByRole('button',{name:'Ver Inspiração teste 1',exact:true}).click();
+        await page.locator('img[alt="Inspiração teste 1"][src*="/works/test-1.png"]').waitFor({state:'attached'});
+        await page.getByRole('button',{name:'Fechar inspiração',exact:true}).click();
+      });
+    await testPage(browser,baseUrl,'admin-legacy-image-backfill',
+      {viewport:{width:1280,height:900},testRole:'admin'},
+      async page=>{
+        await page.getByText('Painel Admin 👩‍💻').waitFor({state:'visible',timeout:25000});
+        const original='works/legacy-fixture.png';
+        const row={id:'00000000-0000-4000-8000-000000000551',title:'Trabalho legado teste',caption:'Foto sintética de teste',image_path:original,extra_image_paths:[],image_variants:{},like_count:0,service_id:testServices[0].id,sort_order:0,created_at:'2026-01-01T12:00:00Z'};
+        const png=Buffer.from(await page.evaluate(()=>{
+          const c=document.createElement('canvas');c.width=1800;c.height=1200;
+          const ctx=c.getContext('2d');
+          const gradient=ctx.createLinearGradient(0,0,1800,1200);
+          gradient.addColorStop(0,'#EBD8C2');gradient.addColorStop(1,'#916647');
+          ctx.fillStyle=gradient;ctx.fillRect(0,0,1800,1200);
+          for(let i=0;i<200;i++){ctx.fillStyle=i%2?'#D6B99D':'#B99178';ctx.fillRect(i*83%1800,i*71%1200,100,60);}
+          return c.toDataURL('image/png').split(',')[1];
+        }),'base64');
+        let uploads=[],deletes=0,patches=0;
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos**',async route=>{
+          const req=route.request();
+          if(req.method()==='PATCH'){
+            const patch=req.postDataJSON();
+            assert.deepEqual(Object.keys(patch),['image_variants'],'Legacy optimization may update only variant metadata');
+            assert.equal(req.url().includes('image_path=eq.'),true,'Guard against replaced cover');
+            assert(patch.image_variants[original]);
+            row.image_variants=patch.image_variants;patches++;
+            await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:row.id}])});return;
+          }
+          await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([row])});
+        });
+        await page.route('https://example.supabase.co/storage/v1/object/**',async route=>{
+          const req=route.request();
+          if(req.method()==='DELETE'){deletes++;await route.fulfill({status:200,body:'[]',contentType:'application/json'});return;}
+          if(req.method()==='POST'){
+            const key=decodeURIComponent(new URL(req.url()).pathname.split('/portfolio/')[1]||'');
+            assert.match(key,/^works\/variants\/[a-z0-9-]+\/(thumb|feed|detail)\.webp$/);
+            uploads.push(key);await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({Key:'portfolio/'+key})});return;
+          }
+          await route.fulfill({status:200,contentType:'image/png',body:png});
+        });
+        await page.getByRole('button',{name:'Configurações da administração'}).click();
+        await page.getByRole('button',{name:'Portfólio',exact:true}).click();
+        await page.getByText('Gerenciar portfólio',{exact:true}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Otimizar fotos antigas',exact:true}).click();
+        await page.getByText('1 trabalho(s) processado(s). Originais mantidos.',{exact:true}).waitFor({state:'visible',timeout:30000});
+        assert.equal(patches,1);
+        assert.equal(deletes,0,'Original and variant files must not be deleted during successful backfill');
+        assert(uploads.length>=1,'Synthetic image should produce at least one smaller WebP');
+        assert.equal(row.image_path,original);
+        assert.equal(await page.getByRole('button',{name:'Otimizar fotos antigas',exact:true}).count(),0);
       });
     await testPage(browser,baseUrl,'gallery-compact-service-filter',
       {viewport:{width:320,height:640},isMobile:true,hasTouch:true,testRole:'gallery'},
