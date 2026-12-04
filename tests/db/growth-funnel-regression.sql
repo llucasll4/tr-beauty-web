@@ -5,7 +5,7 @@ create schema private;
 grant usage on schema auth,private to authenticated;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 create function private.is_admin() returns boolean language sql stable as $$select auth.uid()='00000000-0000-4000-8000-000000000002'::uuid$$;
-\ir ../../supabase/pending/growth_funnel_analytics.sql
+\ir ../../supabase/migrations/20261204142431_growth_funnel_analytics.sql
 set role anon;
 insert into public.growth_funnel_events(visit_id,stage) values ('00000000-0000-4000-8000-000000000101','home_view'),('00000000-0000-4000-8000-000000000101','booking_started'),('00000000-0000-4000-8000-000000000102','home_view');
 do $$begin
