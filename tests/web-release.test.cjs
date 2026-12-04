@@ -23,12 +23,12 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="\/app" aria-label="Abrir meu perfil e aplicativo"/);
     assert.match(landing,/href="\/app\?agendar=1"/);
     assert.match(landing,/href="\/app\?galeria=1"/);
-    assert.match(landing,/<h1>Unhas impecáveis\.<br>Um cuidado feito para você\.<\/h1>/);
+    assert.match(landing,/<h1>Um cuidado só seu\.<\/h1>/);
     assert.equal((landing.match(/<h1>/g)||[]).length,1);
     assert.match(landing,/<img src="\/studio\/thalita-banner-1600\.webp" width="1600" height="750"/);
     assert.match(landing,/<div class="editorial-stage"><header class="editorial-header">/);
     assert.match(landing,/<a class="editorial-cta" href="\/app\?agendar=1">Consulte horários disponíveis<\/a>/);
-    assert.match(landing,/Consulte valores e horários sem criar uma conta\./);
+    assert.match(landing,/<div class="editorial-conversion"><a class="editorial-cta" href="\/app\?agendar=1">Consulte horários disponíveis<\/a><p class="editorial-no-account">Um cuidado feito para você\.<\/p><\/div>/);
     assert.match(landing,/href="#endereco">Endereço/);
     assert.match(landing,/href="#experiencia">O Studio/);
     assert.match(landing,/href="#nossa-profissional">Especialista/);
