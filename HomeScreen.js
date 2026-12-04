@@ -139,7 +139,7 @@ export default function HomeScreen({
             <Ionicons name="calendar-outline" size={20} color={colors.white}/>
             <Text style={styles.guestHeroActionText}>Escolher meu serviço</Text>
           </TouchableOpacity>
-          <Text style={styles.guestHeroNote}>Veja os serviços sem criar uma conta. Entre para escolher seu horário.</Text>
+          <Text style={styles.guestHeroNote}>Consulte serviços e horários sem criar uma conta. Entre apenas para confirmar.</Text>
           <TouchableOpacity style={styles.guestHeroSecondary} accessibilityRole="button"
             accessibilityLabel="Entrar ou criar conta" onPress={() => onRequestAuth('Home')}>
             <Text style={styles.guestCardButtonText}>Entrar ou criar conta</Text>
@@ -163,7 +163,7 @@ export default function HomeScreen({
         {!isAdmin && activeServices.length > 4 && (
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver todos os serviços"
             style={styles.homeSectionLink}
-            onPress={() => { setBookingStartStep(1); setCurrentScreen('Booking'); if (user) { setBookingSuccess(''); setBookingView('new'); } }}>
+            onPress={() => { setBookingStartStep(1); setBookingSuccess(''); setBookingView('new'); setCurrentScreen('Booking'); }}>
             <Text style={styles.homeSectionLinkText}>Ver todos</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.mocha}/>
           </TouchableOpacity>
@@ -181,7 +181,7 @@ export default function HomeScreen({
             accessibilityLabel={service.name + ', ' + money(service.price) + ', ' + service.duration_minutes + ' minutos'}
             onPress={() => {
               recordGrowth('booking_started');recordGrowth('service_selected');
-              if (!user) { onRequestAuth('Booking', service.id); return; }
+              if (!user) { onStartKnownService(service.id); return; }
               setSelectedServiceId(service.id);
               setSelectedTime(null);
               setPaymentMethod('cash');
@@ -241,7 +241,7 @@ export default function HomeScreen({
 
       {!isAdmin && <TouchableOpacity style={styles.primaryButton}
         accessibilityRole="button"
-        onPress={() => { setBookingStartStep(1); setCurrentScreen('Booking'); if (user) { setBookingSuccess(''); setBookingView('new'); } }}>
+        onPress={() => { setBookingStartStep(1); setBookingSuccess(''); setBookingView('new'); setCurrentScreen('Booking'); }}>
         <Text style={styles.primaryButtonText}>Agendar meu horário</Text>
         <Ionicons name="calendar-outline" size={20} color={colors.background}/>
       </TouchableOpacity>}

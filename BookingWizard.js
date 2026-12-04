@@ -72,7 +72,7 @@ export default function BookingWizard({
   paymentMethod='cash',setPaymentMethod,pointsBalance=0,pointsEnabled=false,
   pointsLoading=false,pointsError='',
   calendarMonth,setCalendarMonth,calendarCells=[],firstCalendarMonth,lastCalendarMonth,
-  onConfirm,onExit,onHome,onReservations,onRequireAuth,initialStep=1,saving=false,
+  onConfirm,onExit,onHome,onReservations,onRequireAuth,onRetrySlots,initialStep=1,saving=false,
 }){
   const [step,setStep]=useState(initialStep);
   const [search,setSearch]=useState('');
@@ -127,12 +127,12 @@ export default function BookingWizard({
     setSelectedTime(null);
     setSelectedServiceId(item.id);
     onClearError();
-    if(!user){onRequireAuth(item.id);return;}
     setStep(2);
   }
   function goToReview(){
     if(!selectedTime||!service||slotsLoading)return;
     onClearError();
+    if(!user){onRequireAuth(service.id,selectedDate,selectedTime);return;}
     setStep(3);
   }
   const redeemCost=Number(service?.redeem_points||0);
@@ -260,7 +260,7 @@ export default function BookingWizard({
           <Ionicons name="chevron-forward" color={C.mocha} size={19}/>
         </TouchableOpacity>)}
         {!user&&<Text style={s.guide}>
-          Você pode conhecer nossos serviços à vontade. Para agendar, entre ou crie sua conta.
+          Consulte serviços e horários sem cadastro. Entre na sua conta apenas para confirmar o pedido.
         </Text>}
       </>}
 
@@ -327,6 +327,8 @@ export default function BookingWizard({
             </TouchableOpacity>;
           })}
         </View>
+        {!!error&&onRetrySlots&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Atualizar horários" onPress={onRetrySlots}><Text style={[s.guide,{textDecorationLine:'underline',paddingVertical:12}]}>Atualizar horários</Text></TouchableOpacity>}
+        {!user&&<Text style={s.guide}>Escolha o horário e entre na sua conta para continuar. A escolha não reserva a vaga.</Text>}
         <Text style={s.guide}>Agende com pelo menos 45 minutos de antecedência. Os horários exibidos seguem o fuso de Brasília.</Text>
       </>}
 
@@ -397,7 +399,7 @@ export default function BookingWizard({
     {step===2&&<View style={s.footer}>
       <TouchableOpacity accessibilityRole="button" disabled={!canReview}
         onPress={goToReview} style={[s.primaryButton,!canReview&&s.disabled]}>
-        <Text style={s.primaryText}>Avançar</Text>
+        <Text style={s.primaryText}>{user?'Avançar':'Entrar e continuar'}</Text>
         <Ionicons name="arrow-forward-outline" size={18} color={C.white}/>
       </TouchableOpacity>
     </View>}
