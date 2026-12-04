@@ -98,7 +98,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.doesNotMatch(landing,/<script[^>]*src=|_expo\/static|service_role/);
     assert.match(html,/name="robots" content="noindex,follow"/);
     assert.match(html,/lang="pt-BR"/);
-    assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/social-cover\.png"/);
+    assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/social-cover-v2\.png"/);
     assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/);
     assert.match(html,/<script src="\/_expo\/main.js" defer>/);
     assert.match(html,/"@type":"NailSalon"/);
