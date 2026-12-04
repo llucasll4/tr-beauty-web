@@ -398,7 +398,9 @@ async function main() {
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.goto(baseUrl);
-        await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado feito para você.'}).waitFor({state:'visible'});
+        await page.locator('.editorial-conversion').getByText('Um cuidado feito para você.',{exact:true}).waitFor({state:'visible'});
+        assert.equal((await page.locator('.editorial-conversion').innerText()).trim().replace(/\s+/g,' '),'Consulte horários disponíveis Um cuidado feito para você.');
+        assert.equal(await page.getByRole('heading',{level:1,name:'Um cuidado só seu.'}).count(),1);
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
         await portrait.waitFor({state:'visible'});
@@ -436,7 +438,7 @@ async function main() {
         await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
         const geometry=await page.evaluate(()=>{
           const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
-          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),copy:rect('.editorial-conversion'),headline:rect('.editorial-conversion h1'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
+          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),copy:rect('.editorial-conversion'),tagline:rect('.editorial-no-account'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
         });
         assert(geometry.scrollWidth<=viewport.width,'No horizontal overflow');
         assert(Math.abs(geometry.hero.w-viewport.width)<=1,'Hero spans the entire viewport');
@@ -448,7 +450,7 @@ async function main() {
           assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
           assert(geometry.copy.y>=geometry.header.bottom,'Commercial copy does not overlap the menu');
           assert(geometry.copy.bottom<=viewport.height,'All conversion content is visible in the first fold');
-          assert(geometry.headline.y>=0&&geometry.headline.bottom<=viewport.height,'Headline visible above fold');
+          assert(geometry.tagline.y>=geometry.cta.bottom&&geometry.tagline.bottom<=viewport.height,'Small tagline below CTA and above fold');
           assert(Math.abs(geometry.photo.w-geometry.hero.w)<=1&&Math.abs(geometry.photo.h-geometry.hero.h)<=1,'Banner fills stage without side margins');
           assert(await page.locator('.editorial-hero img').evaluate(img=>img.naturalWidth===1600&&img.naturalHeight===750),'Original landscape aspect ratio preserved');
         }
@@ -605,15 +607,17 @@ async function main() {
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
       await testPage(browser,baseUrl,'studio-reviews-empty-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         await page.goto(baseUrl);
-        const reviews=page.locator('#avaliacoes');
-        await reviews.scrollIntoViewIfNeeded();
-        await reviews.getByRole('heading',{name:'Histórias de quem nos escolhe.'}).waitFor({state:'visible'});
-        assert(await reviews.getByRole('heading',{name:'Cada atendimento tem uma história.'}).isVisible());
-        assert.equal(await reviews.locator('.review-entry,.review-stars').count(),0,'No fabricated reviews or ratings');
-        const geometry=await page.evaluate(()=>({gap:document.querySelector('#avaliacoes').getBoundingClientRect().top-document.querySelector('#nossa-profissional').getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth>innerWidth}));
-        assert(Math.abs(geometry.gap)<=1,'Reviews immediately follow the artist profile');
-        assert.equal(geometry.overflow,false);
-        await reviews.getByRole('link',{name:'Reserve seu momento',exact:true}).click();
+        assert.equal(await page.locator('#avaliacoes,.review-entry,.review-stars').count(),0,'Hide empty testimonials without fabricated reviews');
+        const faq=page.locator('#duvidas');await faq.scrollIntoViewIfNeeded();
+        await faq.getByRole('heading',{name:'Dúvidas frequentes'}).waitFor({state:'visible'});
+        await faq.getByText('Preciso criar uma conta para consultar horários?',{exact:true}).click();
+        await faq.getByText(/Você pode escolher um serviço e consultar a disponibilidade/).waitFor({state:'visible'});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await page.locator('#contato').getByRole('link',{name:'Aviso de Privacidade',exact:true}).click();
+        await page.getByRole('heading',{name:'Aviso de Privacidade',exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/privacidade.html');
+        await page.getByRole('link',{name:'Voltar ao Studio'}).click();
+        await page.locator('#duvidas').getByRole('link',{name:'Consultar serviços e horários',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
