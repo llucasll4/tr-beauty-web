@@ -42,13 +42,19 @@ test('Calendar disables dates outside known bookable set',async()=>{
   assert.equal(cells.filter(x=>x?.enabled).length,1);
 });
 
-test('Home service icon mapping stays nail-specific, not water drops',async()=>{
-  const {emojiForHomeService}=await service;
-  for(const name of ['Banho de gel','Manutenção','Alongamento','Esmaltação']){
-    assert.equal(emojiForHomeService(name),'💅');
+test('Home service illustrations match the approved brand artwork and service variants',async()=>{
+  const {iconKeyForHomeService,iconForHomeService}=await service;
+  const cases=[['Alongamento molde F1 + decoração','extensionArt'],['Alongamento molde F1 + esmaltação simples','extensionSimple'],['Banho de gel + Decoração','gelArt'],['Banho de gel + esmaltação','polish'],['Manutenção','extensionSimple'],['Nail Art','gelArt'],['Serviço especial','polish']];
+  for(const [name,key] of cases){
+    assert.equal(iconKeyForHomeService(name),key);
+    const uri=iconForHomeService(name);
+    assert.match(uri,/^data:image\/webp;base64,/);
+    const bytes=Buffer.from(uri.split(',')[1],'base64');
+    assert.equal(bytes.toString('ascii',0,4),'RIFF');
+    assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
   }
-  assert.equal(emojiForHomeService('Nail Art'),'🎨');
-  assert.equal(emojiForHomeService('Serviço especial'),'✨');
+  assert.equal(new Set(cases.slice(0,4).map(([name])=>iconForHomeService(name))).size,4);
 });
 
 test('Original TR Beauty Concept palette remains pixel-exact',async()=>{
