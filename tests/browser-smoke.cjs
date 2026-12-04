@@ -659,6 +659,25 @@ async function main() {
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
     }
+    for(const viewport of [{width:320,height:640},{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'studio-final-footer-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        await page.goto(baseUrl);
+        const address=page.locator('#endereco'),footer=page.locator('#contato');
+        await address.scrollIntoViewIfNeeded();
+        await address.getByRole('heading',{name:'ENDEREÇO',exact:true}).waitFor({state:'visible'});
+        assert.match(await address.innerText(),/Rua Santa Cruz, 537 · Diadema, SP/);
+        assert.match(await address.getByRole('link',{name:'Ver localização no mapa'}).getAttribute('href'),/^https:\/\/www\.google\.com\/maps\/search/);
+        assert.equal(await footer.getByRole('link',{name:'WhatsApp',exact:true}).getAttribute('href'),'https://wa.me/5511946901167');
+        assert.equal(await footer.getByRole('link',{name:'Instagram',exact:true}).getAttribute('href'),'https://www.instagram.com/__thalitanaildesign/');
+        assert.equal(await footer.locator('.studio-footer-social svg').count(),2);
+        assert.doesNotMatch((await address.innerText())+' '+(await footer.innerText()),/horário|94690-1167|5511946901167/i);
+        const g=await page.evaluate(()=>{const a=document.querySelector('#endereco'),f=document.querySelector('#contato'),ar=a.getBoundingClientRect(),fr=f.getBoundingClientRect();return {gap:fr.top-ar.bottom,aw:ar.width,fw:fr.width,overflow:document.documentElement.scrollWidth>innerWidth,bg:getComputedStyle(f).backgroundColor};});
+        assert(Math.abs(g.gap)<=1&&Math.abs(g.aw-viewport.width)<=1&&Math.abs(g.fw-viewport.width)<=1);
+        assert.equal(g.overflow,false);assert.equal(g.bg,'rgb(64, 40, 22)');
+        await footer.getByRole('link',{name:'Área da cliente e preferências de privacidade'}).click();
+        assert.equal(new URL(page.url()).pathname,'/app');
+      });
+    }
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
       await page.getByText('Unhas impecáveis. Um momento só seu.', {exact:true}).waitFor({state:'visible',timeout:25000});
       await page.getByText('Banho de Gel', {exact:true}).first().waitFor({state:'visible'});
