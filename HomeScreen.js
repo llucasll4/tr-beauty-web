@@ -11,6 +11,8 @@ import LoyaltyCard from './LoyaltyCard';
 import NextSelfCareCard from './NextSelfCareCard';
 import ClientMaintenanceSuggestion from './ClientMaintenanceSuggestion';
 import ClientCampaignCard from './ClientCampaignCard';
+import GrowthConsent from './GrowthConsent';
+import {recordGrowth} from './growthAnalytics';
 
 // Componente estável: não é recriado a cada render de MainApp.
 // O estado e os callbacks continuam no controlador; a Home só apresenta dados.
@@ -151,6 +153,7 @@ export default function HomeScreen({
         </View>
       )}
 
+      {!user&&!isAdmin&&<GrowthConsent guest/>}
       {isAdmin && <TouchableOpacity style={styles.primaryButton}
         onPress={() => { setCurrentScreen('Admin'); setShowAdminBookingModal(true); }}>
         <Text style={styles.primaryButtonText}>Agendar cliente</Text>
@@ -182,6 +185,7 @@ export default function HomeScreen({
             disabled={isAdmin} accessibilityRole="button"
             accessibilityLabel={service.name + ', ' + money(service.price) + ', ' + service.duration_minutes + ' minutos'}
             onPress={() => {
+              recordGrowth('booking_started');recordGrowth('service_selected');
               if (!user) { onRequestAuth('Booking', service.id); return; }
               setSelectedServiceId(service.id);
               setSelectedTime(null);
@@ -332,6 +336,7 @@ export default function HomeScreen({
         </View>}
       </View>}
       <Text style={styles.studioInfoFooter}>Atendimento com horário marcado em Diadema, SP.</Text>
+      {!!user&&!isAdmin&&<GrowthConsent/>}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ler aviso de privacidade"
         onPress={()=>setPrivacyVisible(true)} style={{alignSelf:'center',paddingVertical:14}}>
         <Text style={{color:colors.mocha,fontSize:12,fontWeight:'700',textDecorationLine:'underline'}}>

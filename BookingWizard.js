@@ -7,6 +7,7 @@ import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
 import { palette } from './theme/tokens';
 import {WaitlistJoin} from './IntelligentManagement';
+import {recordGrowth} from './growthAnalytics';
 import PortfolioImage from './PortfolioImage';
 import {portfolioImageUrls} from './portfolioImageVariants';
 
@@ -122,6 +123,7 @@ export default function BookingWizard({
     setStep(step-1);
   }
   function chooseService(item){
+    recordGrowth('booking_started');recordGrowth('service_selected');
     setSelectedTime(null);
     setSelectedServiceId(item.id);
     onClearError();
@@ -317,7 +319,7 @@ export default function BookingWizard({
             const chosen=selectedTime===item.starts_at;
             return <TouchableOpacity accessibilityRole="button"
               accessibilityState={{selected:chosen}} key={item.starts_at}
-              onPress={()=>{setSelectedTime(item.starts_at);onClearError();}}
+              onPress={()=>{recordGrowth('slot_selected');setSelectedTime(item.starts_at);onClearError();}}
               style={[s.timeChip,chosen&&s.timeChipChosen]}>
               <Text style={[s.timeChipText,chosen&&s.timeChipTextChosen]}>
                 {clock.format(new Date(item.starts_at))}
