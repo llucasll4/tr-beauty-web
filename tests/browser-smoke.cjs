@@ -55,9 +55,10 @@ function localServer() {
         res.writeHead(403); res.end(); return;
       }
       if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-      if (!fs.existsSync(file)) file = path.join(root, 'app.html');
+      let status=200;
+      if (!fs.existsSync(file)||!fs.statSync(file).isFile()) {file=path.join(root,'404.html');status=404;}
       const type = mime[path.extname(file)] || 'application/octet-stream';
-      res.writeHead(200, {'content-type': type, 'cache-control': 'no-store'});
+      res.writeHead(status, {'content-type': type, 'cache-control': 'no-store'});
       fs.createReadStream(file).pipe(res);
     } catch (error) {
       res.writeHead(500);
@@ -393,7 +394,16 @@ async function main() {
         assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br/');
         assert.equal(await seoPage.locator('script[src]').count(),0);
       }
-      console.log('PASS single-page-static-and-legacy-redirects');
+      const missing=await seoPage.goto(new URL('/endereco-inexistente-seo-test',baseUrl).href);
+      assert.equal(missing.status(),404);
+      await seoPage.getByRole('heading',{name:'Página não encontrada'}).waitFor({state:'visible'});
+      const app=await seoPage.goto(new URL('/app/',baseUrl).href);
+      assert.equal(app.status(),200);
+      assert.equal(await seoPage.locator('meta[name="robots"]').getAttribute('content'),'noindex,follow');
+      const privacy=await seoPage.goto(new URL('/privacidade',baseUrl).href);
+      assert.equal(privacy.status(),200);
+      await seoPage.getByRole('heading',{name:'Aviso de Privacidade'}).waitFor({state:'visible'});
+      console.log('PASS single-page-static-and-legacy-redirects-and-real-404');
     }finally{await seoContext.close();}
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
