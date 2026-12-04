@@ -396,7 +396,7 @@ async function main() {
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
         await portrait.waitFor({state:'visible'});
-        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===676);
+        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile overflow');
         assert.equal(await page.getByRole('link',{name:'Acesse o App',exact:true}).getAttribute('href'),'/app');
         await page.getByLabel('Serviços',{exact:true}).click();
@@ -425,7 +425,7 @@ async function main() {
     for(const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1024,height:600},{width:320,height:640}]){
       await testPage(browser,baseUrl,'editorial-responsive-'+viewport.width+'x'+viewport.height,{viewport},async page=>{
         await page.goto(baseUrl);
-        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===676);
+        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
         const geometry=await page.evaluate(()=>{
           const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
           return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
@@ -435,10 +435,11 @@ async function main() {
         if(viewport.width>=760){
           assert.equal(geometry.headerPosition,'absolute','Header overlays the hero');
           assert(Math.abs(geometry.hero.y-geometry.header.y)<=1,'Header and hero share the top edge');
-          assert.equal(geometry.objectFit,'contain','Portrait is not stretched or excessively cropped');
+          assert.equal(geometry.objectFit,'cover','Full-width landscape photo retains its aspect ratio');
           assert(geometry.cta.bottom<=viewport.height,'CTA visible in first fold');
           assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
-          assert(geometry.photo.h>0&&Math.abs(geometry.photo.w/geometry.photo.h-676/720)<.03,'Portrait proportions preserved');
+          assert(Math.abs(geometry.photo.w-geometry.hero.w)<=1&&Math.abs(geometry.photo.h-geometry.hero.h)<=1,'Banner fills stage without side margins');
+          assert(await page.locator('.editorial-hero img').evaluate(img=>img.naturalWidth===1600&&img.naturalHeight===750),'Original landscape aspect ratio preserved');
         }
         await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
