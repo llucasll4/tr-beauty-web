@@ -134,7 +134,14 @@ test('release generates index metadata, install manifest and valid PNG dimension
     const sitemap=fs.readFileSync(path.join(tmp,'dist','sitemap.xml'),'utf8');
     const config=require('../vercel.json');
     assert.equal(config.rewrites.find(x=>x.source==='/app').destination,'/app.html');
-    assert.equal(config.rewrites.find(x=>x.source==='/(.*)').destination,'/app.html');
+    assert(!config.rewrites.some(x=>x.source==='/(.*)'),'Unknown URLs must not load SPA');
+    assert.equal(config.rewrites.find(x=>x.source==='/app/').destination,'/app.html');
+    const missing=fs.readFileSync(path.join(tmp,'dist','404.html'),'utf8');
+    assert.match(missing,/Página não encontrada/);
+    assert.match(missing,/name="robots" content="noindex,follow"/);
+    assert.match(landing,/<title>Nail Design em Diadema \| TR Beauty Concept<\/title>/);
+    assert.match(landing,/"@type":"OfferCatalog"/);
+    assert.match(landing,/"@type":"Service"/);
     assert.equal((sitemap.match(/<loc>/g)||[]).length,1);
     assert.match(sitemap,/<loc>https:\/\/trbeautyconcept\.com\.br\/<\/loc>/);
     assert.match(html,/<noscript>[\s\S]*href="\/#nossos-servicos"/);

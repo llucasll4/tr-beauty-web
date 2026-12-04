@@ -8,8 +8,12 @@
       "destination": "/app.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/app/",
       "destination": "/app.html"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
     }
   ],
   "redirects": [
