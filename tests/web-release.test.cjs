@@ -37,7 +37,11 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/aria-label="Próxima foto"/);
     assert.match(landing,/aria-label="Pausar movimento automático"/);
     assert.match(landing,/border-top:2px solid #fff/);
-    assert.match(landing,/AUTOPLAY_DELAY=4000/);
+    assert.match(landing,/SPEED=42/);
+    assert.match(landing,/requestAnimationFrame\(frame\)/);
+    assert.match(landing,/id="experiencia"/);
+    assert.match(landing,/Seu tempo\. Seu estilo\.<br><em>Seu cuidado\.<\/em>/);
+    assert.match(landing,/class="experience-cta" href="\/app\?agendar=1"/);
     assert.match(landing,/rest\/v1\/portfolio_photos/);
     const portrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-banner-1600.webp'));
     assert.equal(portrait.toString('ascii',0,4),'RIFF');

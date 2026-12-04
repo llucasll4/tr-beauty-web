@@ -448,7 +448,7 @@ async function main() {
       });
     }
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
-      await testPage(browser,baseUrl,'public-portfolio-carousel-'+viewport.width,{viewport},async page=>{
+      await testPage(browser,baseUrl,'public-portfolio-carousel-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         let reads=0;
         await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',async route=>{
           const request=route.request();const u=new URL(request.url());
@@ -476,7 +476,7 @@ async function main() {
       });
     }
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
-      await testPage(browser,baseUrl,'portfolio-visible-when-api-fails-'+viewport.width,{viewport},async page=>{
+      await testPage(browser,baseUrl,'portfolio-visible-when-api-fails-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
         await page.goto(baseUrl);
         const section=page.locator('#public-portfolio');await section.scrollIntoViewIfNeeded();
@@ -494,32 +494,40 @@ async function main() {
       });
     }
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
-      await testPage(browser,baseUrl,'portfolio-autoplay-'+viewport.width,{viewport,hasTouch:viewport.width<760,reducedMotion:'no-preference'},async page=>{
+      await testPage(browser,baseUrl,'portfolio-continuous-and-experience-'+viewport.width,{viewport,hasTouch:viewport.width<760,reducedMotion:'no-preference'},async page=>{
         await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
         await page.goto(baseUrl);
         const section=page.locator('#public-portfolio');await section.scrollIntoViewIfNeeded();
-        await page.mouse.move(0,0);
-        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-slide:not([hidden])').length===6);
-        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft>10,{},{timeout:10000});
-        const pause=section.getByRole('button',{name:'Pausar movimento automático',exact:true});
-        await pause.click();
+        const rail=section.locator('.portfolio-rail');
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-repeat').length>0);
+        const scroll=()=>rail.evaluate(e=>e.scrollLeft);
+        const start=await scroll();
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,start,{timeout:5000});
+        const moving=await scroll();
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,moving,{timeout:5000});
+        // A stationary mouse hovering over the gallery must not stop it.
+        if(viewport.width>=760){await rail.hover();const before=await scroll();await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,before,{timeout:5000});}
+        // Move near the end of the original sequence and verify seamless reset.
+        await rail.evaluate(e=>{e.scrollLeft=e.querySelector('.portfolio-repeat').offsetLeft-e.querySelector('.portfolio-slide').offsetLeft-14;});
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft<100,{}, {timeout:5000});
+        await section.getByRole('button',{name:'Próxima foto',exact:true}).click();
         await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).waitFor({state:'visible'});
-        await page.mouse.move(0,0);
-        await page.evaluate(()=>document.activeElement?.blur());
         await page.waitForTimeout(850);
-        const paused=await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft);
-        await page.waitForTimeout(4700);
-        assert.equal(await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft),paused,'Explicit pause stops autoplay');
+        const paused=await scroll();await page.waitForTimeout(1000);assert.equal(await scroll(),paused,'Arrow interaction pauses autoplay persistently');
         await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).click();
-        await page.mouse.move(0,0);
-        await page.evaluate(()=>document.activeElement?.blur());
-        await page.waitForFunction(x=>Math.abs(document.querySelector('.portfolio-rail').scrollLeft-x)>10,paused,{timeout:10000});
+        await page.waitForFunction(x=>Math.abs(document.querySelector('.portfolio-rail').scrollLeft-x)>12,paused,{timeout:5000});
         await page.emulateMedia({reducedMotion:'reduce'});
-        await page.waitForTimeout(850);
-        const reduced=await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft);
-        assert.equal(await section.locator('[data-playback]').isVisible(),false);
-        await page.waitForTimeout(4700);
-        assert.equal(await section.locator('.portfolio-rail').evaluate(e=>e.scrollLeft),reduced,'Reduced motion preference disables autoplay');
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-repeat').length===0);
+        const still=await scroll();await page.waitForTimeout(800);assert.equal(await scroll(),still);
+        const experience=page.locator('#experiencia');
+        await experience.scrollIntoViewIfNeeded();
+        assert(await experience.getByRole('heading',{name:'Seu tempo. Seu estilo. Seu cuidado.'}).isVisible());
+        const position=await page.evaluate(()=>({section:document.querySelector('#public-portfolio').getBoundingClientRect().bottom,experience:document.querySelector('#experiencia').getBoundingClientRect().top,columns:getComputedStyle(document.querySelector('.experience-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(position.section-position.experience)<=1,'Experience immediately below gallery');
+        assert.equal(position.overflow,false);
+        assert.equal(position.columns.trim().split(/\s+/).length,viewport.width>=760?2:1);
+        await experience.getByRole('link',{name:'Escolha seu horário',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
     await testPage(browser,baseUrl,'legacy-home-links',
