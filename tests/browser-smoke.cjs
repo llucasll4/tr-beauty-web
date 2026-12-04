@@ -113,6 +113,7 @@ async function mockSupabase(page, role) {
     } else if (url.pathname.includes('/rest/v1/rpc/')) {
       data = entity === 'get_my_loyalty'
         ? {balance:0,enabled:true,lifetime_points:0}
+        : entity === 'growth_funnel_summary' ? {days:request.postDataJSON()?.p_days||7,stages:{home_view:10,booking_started:7,service_selected:5,auth_started:4,auth_completed:3,availability_view:3,slot_selected:2,booking_submitted:2}}
         : entity === 'available_slots' ? []
         : entity === 'available_reschedule_slots' ? [{
             starts_at:(request.postDataJSON()?.p_date||'2030-03-15')+'T15:00:00.000Z',
@@ -373,6 +374,46 @@ async function main() {
       await page.getByText('Continuar navegando sem conta').click();
       await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
     });
+    await testPage(browser,baseUrl,'growth-consent-funnel',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
+        const events=[];
+        await page.route('https://example.supabase.co/rest/v1/growth_funnel_events**',async route=>{
+          const payload=route.request().postDataJSON();
+          assert.deepEqual(Object.keys(payload).sort(),['stage','visit_id']);
+          assert.match(payload.visit_id,/^[0-9a-f-]{36}$/);
+          events.push(payload);
+          await route.fulfill({status:201,body:'',contentType:'application/json'});
+        });
+        await page.getByRole('button',{name:'Não permitir análise',exact:true}).click();
+        await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel'}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Voltar',exact:true}).click();
+        assert.equal(events.length,0,'No events before opt-in');
+        await page.getByRole('button',{name:'Preferências de análise',exact:true}).click();
+        await page.getByRole('button',{name:'Permitir análise',exact:true}).click();
+        await page.waitForFunction(()=>{try{return JSON.parse(sessionStorage.getItem('tr-growth-visit-v1')).sent.includes('home_view')}catch{return false}});
+        await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
+        await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('tr-growth-visit-v1')).sent.includes('booking_started'));
+        await page.getByRole('button',{name:'Voltar',exact:true}).click();
+        await page.getByRole('button',{name:'Preferências de análise',exact:true}).click();
+        await page.getByRole('button',{name:'Não permitir análise',exact:true}).click();
+        await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel'}).click();
+        await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
+        assert.deepEqual(events.map(e=>e.stage),['home_view','booking_started']);
+        assert.equal(events[0].visit_id,events[1].visit_id);
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem('tr-growth-visit-v1')),null);
+      });
+    await testPage(browser,baseUrl,'admin-growth-funnel',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'admin'},async page=>{
+        await page.getByText('Painel Admin 👩‍💻').waitFor({state:'visible',timeout:25000});
+        await page.getByRole('button',{name:'Configurações da administração'}).click();
+        await page.getByRole('button',{name:'Funil de agendamento',exact:true}).click();
+        await page.getByText('Visitas que enviaram pedido',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('20%',{exact:true}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Últimos 30 dias'}).click();
+        await page.getByText('20%',{exact:true}).waitFor({state:'visible'});
+      });
     await testPage(browser,baseUrl,'guest-mobile',
       {viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},
       async page => {

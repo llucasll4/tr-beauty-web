@@ -25,7 +25,7 @@ export default function PrivacyNotice({visible=false,onClose=()=>{}}){
           </TouchableOpacity>
         </View>
         <ScrollView style={s.scroll} contentContainerStyle={s.content}>
-          <Text style={s.update}>TR BEAUTY CONCEPT · Atualizado em 13/11/2026</Text>
+          <Text style={s.update}>TR BEAUTY CONCEPT · Atualizado em 04/12/2026</Text>
           <Text style={s.intro}>
             Este aviso explica, de forma resumida, como os dados informados no
             TR Beauty Concept são usados para operar o site e os atendimentos.
@@ -61,6 +61,9 @@ export default function PrivacyNotice({visible=false,onClose=()=>{}}){
             aplicativo e novidades na aba Perfil. Os consentimentos podem ser
             retirados para comunicações futuras. O registro de preferência por
             promoções não significa que exista uma campanha ativa.
+          </Section>
+          <Section title="Análise opcional de navegação">
+            Se você autorizar, o navegador guarda a preferência localmente e gera um identificador aleatório temporário, válido por até 30 minutos, para medir etapas da Home e do agendamento. Não incluímos nomes, contatos, identificadores da conta, valores, horários escolhidos ou endereços de páginas nessas métricas. Os fornecedores de infraestrutura podem manter registros técnicos de requisições. Os indicadores são apresentados ao estúdio de forma agregada. As etapas registradas têm retenção de 30 dias, com limpeza diária. Você pode recusar ou retirar a autorização nas Preferências de análise da Home; a retirada interrompe novos registros e não interfere no uso do site.
           </Section>
           <Section title="6. Segurança e conservação">
             O sistema usa autenticação, regras de acesso por conta e controles

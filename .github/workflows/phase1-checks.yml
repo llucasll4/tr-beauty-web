@@ -124,3 +124,6 @@ jobs:
           psql -d tr_portfolio_tests -v ON_ERROR_STOP=1 -f tests/db/portfolio-image-variants-regression.sql
           createdb tr_management_tests
           psql -d tr_management_tests -v ON_ERROR_STOP=1 -f tests/db/intelligent-management-regression.sql
+
+          createdb tr_growth_tests
+          psql -d tr_growth_tests -v ON_ERROR_STOP=1 -f tests/db/growth-funnel-regression.sql

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
+import {recordGrowth,endGrowthVisit} from './growthAnalytics';
 import AuthScreen from './AuthScreen';
 import CompletePhoneScreen from './CompletePhoneScreen';
 import { normalizeBrazilMobile } from './phoneUtils';
@@ -44,6 +45,12 @@ import { useHomeInspirations } from './hooks/useHomeInspirations';
 function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home', initialServiceId = null }) {
   const [currentScreen, setCurrentScreen] = useState(isAdmin ? 'Admin' : initialScreen);
   const [privacyVisible,setPrivacyVisible]=useState(false);
+  useEffect(()=>{
+    if(isAdmin){endGrowthVisit();return;}
+    if(user)recordGrowth('auth_completed');
+    if(!user&&currentScreen==='Home')recordGrowth('home_view');
+    if(currentScreen==='Booking')recordGrowth('booking_started');
+  },[user?.id,isAdmin,currentScreen]);
   useEffect(() => {
     if(isAdmin && ['Booking','Profile','Points'].includes(currentScreen)) setCurrentScreen('Admin');
   },[isAdmin,currentScreen]);
@@ -211,6 +218,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         if (cancelled) return;
         if (error) throw error;
         setSlots(data || []);
+        recordGrowth('availability_view');
       })
       .catch(err => { if (!cancelled) setBookingError('Não conseguimos consultar os horários agora. Escolha outra data ou tente novamente.'); })
       .finally(() => { if (!cancelled) setSlotsLoading(false); });
@@ -237,6 +245,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         });
       if (error) throw error;
       if (!data) throw new Error('O servidor não retornou a identificação da reserva. Consulte seus agendamentos antes de tentar novamente.');
+      recordGrowth('booking_submitted');
       // Pedido recebido: não confundir envio com confirmação do estúdio.
       setBookingSuccess('');
       setSelectedTime(null);
@@ -622,6 +631,11 @@ export default function App() {
   }, []);
 
   function requestAuth(screen = 'Home', serviceId = null) {
+    if(screen==='Booking'&&serviceId){
+      recordGrowth('booking_started');
+      recordGrowth('service_selected');
+      recordGrowth('auth_started');
+    }
     setReturnScreen(screen);
     setReturnServiceId(serviceId);
     setAuthVisible(true);
@@ -630,7 +644,7 @@ export default function App() {
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert('Erro', 'Não foi possível sair da conta. Tente novamente.');
-    else { setAuthVisible(false); setReturnScreen('Home'); setReturnServiceId(null); }
+    else { endGrowthVisit(); setAuthVisible(false); setReturnScreen('Home'); setReturnServiceId(null); }
   }
 
   if (loading) {
