@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 import { brandColors as colors, homeColors } from './theme/tokens';
 import styles from './appStyles';
-import { emojiForHomeService } from './utils/services';
+import { iconForHomeService } from './utils/services';
 import PortfolioImage from './PortfolioImage';
 import {portfolioImageUrls} from './portfolioImageVariants';
 import LoyaltyCard from './LoyaltyCard';
@@ -190,9 +190,9 @@ export default function HomeScreen({
               if (user) setBookingView('new');
               setCurrentScreen('Booking');
             }}>
-            <Text style={styles.homeServiceEmoji} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {emojiForHomeService(service.name)}
-            </Text>
+            <Image source={{ uri: iconForHomeService(service.name) }}
+              style={{ width: 42, height: 42, alignSelf: 'flex-start' }} resizeMode="contain"
+              accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
             <Text style={styles.homeServiceName} numberOfLines={2}>{service.name}</Text>
             <Text style={styles.homeServiceMeta}>
               {money(service.price)} · {service.duration_minutes} min
