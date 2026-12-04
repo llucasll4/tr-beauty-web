@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.border, borderRadius: 16,
     padding: 15, justifyContent: 'space-between' },
   homeServiceEmoji: { fontSize: 28, lineHeight: 32, alignSelf: 'flex-start' },
-  homeServiceName: { color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: 11 },
+  homeServiceName: { color: colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '700', marginTop: 11, flexShrink: 1 },
   homeServiceMeta: { color: colors.mocha, fontSize: 12, marginTop: 5 },
   homeInspirationsSection: { marginTop: 7, marginBottom: 23 },
   homeInspirationCarousel: { gap: 12, paddingBottom: 2 },
