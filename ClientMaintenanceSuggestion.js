@@ -32,7 +32,7 @@ export function chooseMaintenanceSuggestion(completed=[],upcoming=[],now=Date.no
     // Show a timely reminder for one week before the suggested day,
     // until 30 days after. No perpetual or premature engagement nudges.
     if(now<due-7*DAY||now>due+30*DAY)continue;
-    return {serviceName:service.name||'seu último atendimento',due};
+    return {serviceId:row.service_id,serviceName:service.name||'seu último atendimento',due};
   }
   return null;
 }
@@ -94,8 +94,8 @@ export default function ClientMaintenanceSuggestion({userId,refreshSignal=0,onSt
     <Text style={s.note}>Você escolhe o dia e o horário que preferir.</Text>
     <TouchableOpacity accessibilityRole="button"
       accessibilityLabel="Escolher serviço e horário de manutenção"
-      style={s.button} onPress={onStartBooking}>
-      <Text style={s.buttonText}>Ver serviços e horários</Text>
+      style={s.button} onPress={()=>onStartBooking?.(suggestion.serviceId)}>
+      <Text style={s.buttonText}>Ver horários deste serviço</Text>
       <Ionicons name="arrow-forward-outline" color={C.white} size={18}/>
     </TouchableOpacity>
   </View>;

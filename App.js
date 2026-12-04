@@ -225,6 +225,19 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
     return () => { cancelled = true; };
   }, [user?.id, isAdmin, currentScreen, bookingView, selectedServiceId, selectedDate, bookingSuccess, myAppointmentsRefresh]);
 
+  // Rebooking and rewards enter the existing wizard, never submit a reservation.
+  function startKnownService(serviceId,method='cash') {
+    if(!user||isAdmin)return;
+    const active=activeServices.find(service=>service.id===serviceId);
+    if(active)recordGrowth('service_selected');
+    const date=initialBookableDate();
+    setSelectedDate(date);setCalendarMonth(date.slice(0,7));
+    setSelectedServiceId(active?.id||null);setSelectedTime(null);setSlots([]);
+    setBookingSuccess('');setBookingError('');
+    setPaymentMethod(method==='points'&&active?'points':'cash');
+    setBookingStartStep(active?2:1);setBookingView('new');setCurrentScreen('Booking');
+  }
+
   async function confirmBooking() {
     if (!user) { onRequestAuth('Booking', selectedServiceId); return false; }
     if (!selectedServiceId || !selectedTime || bookingSaving) return false;
@@ -320,10 +333,10 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
           setShowAdminBookingModal={setShowAdminBookingModal}
           setSelectedServiceId={setSelectedServiceId} setSelectedTime={setSelectedTime}
           setPaymentMethod={setPaymentMethod} setBookingStartStep={setBookingStartStep}
-          setPrivacyVisible={setPrivacyVisible} money={money}
+          onStartKnownService={startKnownService} setPrivacyVisible={setPrivacyVisible} money={money}
         />}
         {currentScreen === 'Booking' && !isAdmin && (user && bookingView !== 'new' ? (
-          <ClientAppointments userId={user.id}
+          <ClientAppointments userId={user.id} activeServices={activeServices} onRepeat={startKnownService}
             onWaitlistBook={(serviceId,date)=>{setBookingSuccess('');setBookingError('');setSelectedServiceId(serviceId);setSelectedDate(date);setCalendarMonth(date.slice(0,7));setSelectedTime(null);setPaymentMethod('cash');setBookingStartStep(2);setBookingView('new');}}
             onRescheduled={() => setMyAppointmentsRefresh(v => v + 1)}
             refreshSignal={myAppointmentsRefresh}
@@ -406,13 +419,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         {currentScreen === 'NailBook' && user && !isAdmin && <NailBook
           clientId={user.id}
           onBack={() => setCurrentScreen('Home')}
-          onRepeat={serviceId => {
-            setSelectedServiceId(serviceId);
-            setPaymentMethod('cash');
-            setBookingStartStep(2);
-            setBookingView('new');
-            setCurrentScreen('Booking');
-          }}
+          onRepeat={serviceId=>startKnownService(serviceId)}
         />}
         {currentScreen === 'Profile' && user && !isAdmin && <ClientSettings
           user={user}

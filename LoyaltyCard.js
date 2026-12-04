@@ -3,6 +3,7 @@ import { ActivityIndicator, AppState, StyleSheet, Text, TouchableOpacity, View }
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 import { getVipProgress } from './vipProgress';
+import {chooseReward} from './utils/loyaltyReward';
 
 // Cores amostradas da referência da Home; não altera cálculos nem saldos.
 const C = { ink: '#30231E', mocha: '#A1754D', nude: '#F0E8DE', muted: '#64574F', brown: '#402816', gold: '#C5A06C' };
@@ -10,7 +11,7 @@ const fmtDate = v => new Date(v).toLocaleDateString('pt-BR', {
   timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
 });
 
-export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }) {
+export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails, services=[], onRedeemService }) {
   const [summary, setSummary] = useState(null);
   const [vipSummary, setVipSummary] = useState(null);
   const [vipSettings, setVipSettings] = useState(null);
@@ -66,6 +67,7 @@ export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }
 
   const balance = Math.max(0, Number(summary?.balance || 0));
   const vip = getVipProgress(vipSummary, vipSettings);
+  const reward=summary?.enabled&&!error?chooseReward(services,balance):null;
   const history = Array.isArray(summary?.recent_history) ? summary.recent_history : [];
   const digits = number => Number(number || 0).toLocaleString('pt-BR');
 
@@ -83,6 +85,18 @@ export default function LoyaltyCard({ userId, refreshSignal = 0, onOpenDetails }
             <Ionicons name="star" size={22} color={C.gold} style={s.labelStar}
               accessibilityLabel="Estrela dourada"/>
           </View>
+          {reward&&<View style={s.reward}>
+            <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Ionicons name="gift-outline" size={22} color={C.mocha}/><Text style={s.goal}>Recompensas com seu saldo</Text></View>
+            <Text style={s.rewardName}>{reward.name} · {digits(reward.cost)} pts</Text>
+            <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(reward.progress)}}>
+              <View style={[s.fill,{width:reward.progress+'%'}]}/>
+            </View>
+            <Text style={s.helper}>{reward.remaining?'Faltam '+digits(reward.remaining)+' pontos para este resgate.':reward.availableCount+' serviço(s) disponível(is) para resgate com seu saldo.'}</Text>
+            {reward.remaining===0&&onRedeemService&&<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Agendar '+reward.name+' com TR Points'} onPress={()=>onRedeemService(reward.id)} style={s.rewardAction}>
+              <Text style={s.rewardActionText}>Consultar horários para resgate</Text><Ionicons name="arrow-forward-outline" size={16} color={C.brown}/>
+            </TouchableOpacity>}
+            <Text style={s.note}>O resgate depende da disponibilidade e da validação do saldo na reserva.</Text>
+          </View>}
           {summary?.enabled && vip && <>
             <View style={s.levelRow}>
               <Text style={s.levelLabel}>NÍVEL {vip.tier.toLocaleUpperCase('pt-BR')}</Text>
@@ -153,6 +167,10 @@ const s = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '500', color: C.mocha },
   labelStar: { textShadowColor: '#F8E4BA', textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4 },
+  reward:{backgroundColor:'#FBF7F2',borderRadius:13,padding:13,gap:8,marginBottom:17},
+  rewardName:{fontSize:13,color:C.brown,fontWeight:'700'},
+  rewardAction:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6,borderWidth:1,borderColor:'#D8CEC5',borderRadius:10,paddingHorizontal:10},
+  rewardActionText:{fontSize:12,color:C.brown,fontWeight:'700',flex:1},
   levelRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
     alignItems: 'center', gap: 7, marginBottom: 10 },
   levelLabel: { color: C.ink, fontWeight: '700', fontSize: 12, letterSpacing: 0.6 },
