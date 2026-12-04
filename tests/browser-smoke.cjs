@@ -1010,12 +1010,17 @@ async function main() {
     await testPage(browser,baseUrl,'retention-loyalty-reward',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'retention-reward'},async page=>{
         await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
-        await page.getByText('Banho de Gel · 300 pts',{exact:true}).waitFor({state:'visible'});
-        await page.getByText('1 serviço(s) disponível(is) para resgate com seu saldo.',{exact:true}).waitFor({state:'visible'});
-        const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[0].id);
+        await page.getByText(/Faltam .* pontos para subir de nível/).waitFor({state:'visible'});
+        assert.equal(await page.getByText('Recompensas com seu saldo',{exact:true}).count(),0,'Home only shows the level goal');
+        await page.getByRole('button',{name:'Atualizar TR Points'}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Ver serviços do TR Points'}).click();
+        await page.getByText('Meus TR Points',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Serviços concluídos',{exact:true}).waitFor({state:'visible'});
         let bookings=0;
         page.on('request',r=>{if(r.url().includes('/rpc/book_appointment'))bookings++;});
-        await page.getByRole('button',{name:'Agendar Banho de Gel com TR Points',exact:true}).click();
+        await page.getByRole('button',{name:'Usar TR Points para agendar um serviço'}).click();
+        const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[0].id);
+        await page.getByRole('button',{name:'Selecionar Banho de Gel'}).click();
         await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
         await availability;
         assert.equal(bookings,0,'Reward preview must not redeem or reserve');
