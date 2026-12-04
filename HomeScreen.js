@@ -8,6 +8,7 @@ import { iconForHomeService } from './utils/services';
 import PortfolioImage from './PortfolioImage';
 import {portfolioImageUrls} from './portfolioImageVariants';
 import LoyaltyCard from './LoyaltyCard';
+import {studioPortrait} from './studioPortrait';
 import NextSelfCareCard from './NextSelfCareCard';
 import ClientMaintenanceSuggestion from './ClientMaintenanceSuggestion';
 import ClientCampaignCard from './ClientCampaignCard';
@@ -118,10 +119,8 @@ export default function HomeScreen({
           }}
         />
         <LoyaltyCard userId={user.id} refreshSignal={myAppointmentsRefresh}
-          services={servicesLoading||serviceError?[]:activeServices}
-          onRedeemService={serviceId=>onStartKnownService(serviceId,'points')}
-          onOpenDetails={() => {
-          setPointsInitialTab('ledger');
+          onOpenDetails={(tab='ledger') => {
+          setPointsInitialTab(tab);
           setPointsReturnScreen('Home');
           setCurrentScreen('Points');
         }} />
@@ -262,7 +261,7 @@ export default function HomeScreen({
       <View style={styles.studioInfoCard}>
         <View style={styles.studioInfoHeader}>
           <View style={styles.studioInfoLogo}>
-            <Image source={{uri:"/tr-icon-v2-192.png"}} style={{width:46,height:46,borderRadius:23}} resizeMode="contain" accessibilityLabel="TR Beauty Nail Design"/>
+            <Image source={{uri:studioPortrait}} style={{width:46,height:46,borderRadius:23}} resizeMode="cover" accessibilityLabel="Foto do Studio TR Beauty"/>
           </View>
           <View style={{flex:1}}>
             <Text style={styles.studioInfoHeading}>TR Beauty Concept</Text>

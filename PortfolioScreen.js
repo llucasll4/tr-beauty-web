@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
+import {studioPortrait} from './studioPortrait';
 import PortfolioImage, { optimizePortfolioFile } from './PortfolioImage';
 import {portfolioImageUrls,createImageVariants} from './portfolioImageVariants';
 import {portfolioFiles,hasVariants} from './utils/portfolioVariants';
@@ -732,7 +733,7 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
       </View> : <View style={mode==='feed'?social.feed:social.gallery}>
         {visible.slice(0,limit).map((photo,index)=>mode==='feed'?
           <View key={photo.id} style={social.post}>
-            <View style={social.postHeader}><View style={social.avatar}><Image source={{uri:"/tr-icon-v2-192.png"}} style={{width:40,height:40,borderRadius:20}} resizeMode="contain" accessibilityLabel="TR Beauty Nail Design"/></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
+            <View style={social.postHeader}><View style={social.avatar}><Image source={{uri:studioPortrait}} style={{width:40,height:40,borderRadius:20}} resizeMode="cover" accessibilityLabel="Foto do Studio TR Beauty"/></View><View style={{flex:1}}><Text style={social.studio}>TR Beauty Concept</Text><Text style={social.muted}>Nail design · {nameOf(photo.service_id)}</Text></View></View>
             <PhotoCarousel key={photo.id} photo={photo} style={social.feedImage} eager={index===0} onOpen={()=>setSelected(photo)}/>
             <View style={social.postBody}>{postBody(photo)}</View>
           </View>:
