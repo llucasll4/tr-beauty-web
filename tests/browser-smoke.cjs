@@ -379,7 +379,8 @@ async function main() {
     const seoPage=await seoContext.newPage();
     try{
       for(const route of require('../scripts/public-seo-pages.cjs').routes){
-        const response=await seoPage.goto(baseUrl+route);
+        const response=await seoPage.goto(new URL(route,baseUrl).href);
+        assert.equal(new URL(seoPage.url()).pathname,route,'SEO route must resolve to its own clean URL');
         assert.equal(response.status(),200);
         assert.equal(await seoPage.locator('h1').count(),1);
         assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br'+route);
@@ -396,7 +397,7 @@ async function main() {
         await page.getByRole('heading',{name:'Banho de gel em Diadema',exact:true}).waitFor({state:'visible'});
         await page.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
-        await page.goto(baseUrl+'/?galeria=1');
+        await page.goto(new URL('/?galeria=1',baseUrl).href);
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
