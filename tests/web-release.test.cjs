@@ -32,6 +32,8 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="#nossa-profissional">Especialista/);
     assert.match(landing,/href="#contato">Contato/);
     assert.match(landing,/id="endereco"/);
+    assert.ok(landing.includes('<a class="editorial-brand" href="/" aria-label="TR Beauty Concept, início"><b>TR BEAUTY</b><span>NAIL DESIGN</span></a>'));
+    assert.ok(landing.includes('<a class="studio-footer-brand" href="/" aria-label="TR Beauty Concept, início"><b>TR BEAUTY</b><span>CONCEPT</span></a>'));
     const footer=landing.slice(landing.indexOf('<section class="studio-address"'),landing.indexOf('</footer>')+9);
     assert.match(footer,/<h2 id="address-title">ENDEREÇO<\/h2>/);
     assert.match(footer,/<footer class="studio-footer" id="contato"/);
