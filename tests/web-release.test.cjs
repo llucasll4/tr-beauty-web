@@ -105,6 +105,14 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.equal((html.match(/<title>/g)||[]).length,1);
     const manifest=JSON.parse(fs.readFileSync(path.join(tmp,'dist','manifest.webmanifest'),'utf8'));
     assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/app');assert.equal(manifest.id,'/');
+    assert.deepEqual(manifest.icons.map(x=>x.src),['/tr-icon-v2-192.png','/tr-icon-v2-512.png']);
+    for(const page of [html,landing]) assert.ok(page.includes('rel="apple-touch-icon" href="/tr-icon-v2-192.png"'));
+    const expectedHashes={192:'bd881900e64e1e88d55f119376849abc680b2ae4aaf18a6d6b336325e6f7ff48',512:'b4ec2766be8207e2ea8d92e366c38cb9ecca814eb73a74d58ea67adbca97aa7f'};
+    for(const n of [192,512]){
+      const icon=fs.readFileSync(path.join(tmp,'dist','tr-icon-v2-'+n+'.png'));
+      assert.equal(require('node:crypto').createHash('sha256').update(icon).digest('hex'),expectedHashes[n]);
+      assert.deepEqual(icon,fs.readFileSync(path.join(tmp,'dist','tr-icon-'+n+'.png')));
+    }
     for(const [name,w,h] of [['tr-icon-192.png',192,192],['tr-icon-512.png',512,512],['social-cover.png',1200,630]]){
       const png=fs.readFileSync(path.join(tmp,'dist',name));assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);
