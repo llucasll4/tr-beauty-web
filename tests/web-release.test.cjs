@@ -10,7 +10,6 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.mkdirSync(path.join(tmp,'scripts'));fs.mkdirSync(path.join(tmp,'dist'));
     const script=path.join(tmp,'scripts','prepare-web-release.cjs');
     fs.copyFileSync(path.join(__dirname,'..','scripts','prepare-web-release.cjs'),script);
-    fs.copyFileSync(path.join(__dirname,'..','scripts','public-seo-pages.cjs'),path.join(tmp,'scripts','public-seo-pages.cjs'));
     fs.copyFileSync(path.join(__dirname,'..','scripts','public-landing.cjs'),path.join(tmp,'scripts','public-landing.cjs'));
     fs.mkdirSync(path.join(tmp,'assets','public'),{recursive:true});
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-1600.webp'),path.join(tmp,'assets','public','thalita-banner-1600.webp'));
@@ -28,8 +27,18 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/<img src="\/studio\/thalita-banner-1600\.webp" width="1600" height="750"/);
     assert.match(landing,/<div class="editorial-stage"><header class="editorial-header">/);
     assert.match(landing,/<a class="editorial-cta" href="\/app">Acesse o App<\/a>/);
-    assert.match(landing,/href="\/contato#endereco">Endereço/);
-    assert.match(landing,/href="\/sobre">O Studio/);
+    assert.match(landing,/href="#endereco">Endereço/);
+    assert.match(landing,/href="#experiencia">O Studio/);
+    assert.match(landing,/href="#nossa-profissional">Especialista/);
+    assert.match(landing,/href="#contato">Contato/);
+    assert.match(landing,/id="endereco"/);
+    assert.match(landing,/Rua Santa Cruz, 537/);
+    assert.match(landing,/google\.com\/maps\/search/);
+    for(const slug of ['alongamento-f1','banho-de-gel','esmaltacao-em-gel']){
+      assert(landing.includes('href="#'+slug+'"'));
+      assert(landing.includes('<details class="care-menu-item" id="'+slug+'">'));
+    }
+    assert.doesNotMatch(landing,/href="\/(?:servicos|sobre|contato)(?:[\/#"])/);
     assert.match(landing,/id="public-portfolio"/);
     assert.equal((landing.match(/<div class="portfolio-slide" data-original=/g)||[]).length,6,'Six real portfolio images in initial HTML');
     assert.doesNotMatch(landing,/<div class="portfolio-placeholder">/);
@@ -54,7 +63,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/<img src="\/studio\/thalita-rebeca-918\.avif" width="918" height="1600"/);
     const artistPortrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-rebeca-918.avif'));
     assert.equal(require('node:crypto').createHash('sha1').update(Buffer.from('blob '+artistPortrait.length+'\0')).update(artistPortrait).digest('hex'),'a85099612d8d482dbe9a450834db5e124ebf0801');
-    assert.equal((landing.match(/<details class="care-menu-item">/g)||[]).length,3);
+    assert.equal((landing.match(/<details class="care-menu-item" id="/g)||[]).length,3);
     assert.match(landing,/Um ritual\.<br><em>Infinitas formas\.<\/em>/);
     assert.match(landing,/class="care-menu-all" href="\/app\?agendar=1"/);
     assert.doesNotMatch(landing,/Escolha seu próximo cuidado/);
@@ -90,30 +99,21 @@ test('release generates index metadata, install manifest and valid PNG dimension
     }
     assert.match(fs.readFileSync(path.join(tmp,'dist','robots.txt'),'utf8'),/Sitemap:/);
     const sitemap=fs.readFileSync(path.join(tmp,'dist','sitemap.xml'),'utf8');
-    const {routes}=require('../scripts/public-seo-pages.cjs');
     const config=require('../vercel.json');
     assert.equal(config.rewrites.find(x=>x.source==='/app').destination,'/app.html');
     assert.equal(config.rewrites.find(x=>x.source==='/(.*)').destination,'/app.html');
-    assert.equal((sitemap.match(/<loc>/g)||[]).length,7);
-    assert.match(html,/<noscript>[\s\S]*href="\/servicos"/);
-    const titles=new Set(),descriptions=new Set();
-    for(const route of routes){
-      const rewrite=config.rewrites.find(r=>r.source===route);
-      assert.equal(rewrite.destination,'/seo'+route+'.html');
-      assert(config.rewrites.indexOf(rewrite)<config.rewrites.findIndex(r=>r.source==='/(.*)'));
-      const page=fs.readFileSync(path.join(tmp,'dist','seo'+route+'.html'),'utf8');
-      assert(page.includes('<link rel="canonical" href="https://trbeautyconcept.com.br'+route+'">'));
-      assert(sitemap.includes('<loc>https://trbeautyconcept.com.br'+route+'</loc>'));
-      assert.equal((page.match(/<h1>/g)||[]).length,1);
-      assert.equal((page.match(/<title>/g)||[]).length,1);
-      assert.match(page,/href="\/app\?agendar=1"/);
-      assert.doesNotMatch(page,/<script\b(?! type="application\/ld\+json")|_expo\/static|aggregateRating|reviewCount|service_role/);
-      const data=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-      assert(data['@graph'].some(x=>x['@type']==='NailSalon'));
-      titles.add(page.match(/<title>(.*?)<\/title>/)[1]);
-      descriptions.add(page.match(/name="description" content="([^"]+)"/)[1]);
+    assert.equal((sitemap.match(/<loc>/g)||[]).length,1);
+    assert.match(sitemap,/<loc>https:\/\/trbeautyconcept\.com\.br\/<\/loc>/);
+    assert.match(html,/<noscript>[\s\S]*href="\/#nossos-servicos"/);
+    assert.equal(fs.existsSync(path.join(tmp,'dist','seo')),false);
+    const destinations={"/servicos":"/#nossos-servicos","/servicos/alongamento-f1":"/#alongamento-f1","/servicos/banho-de-gel":"/#banho-de-gel","/servicos/esmaltacao-em-gel":"/#esmaltacao-em-gel","/sobre":"/#experiencia","/contato":"/#endereco"};
+    for(const [source,destination] of Object.entries(destinations)){
+      const redirect=config.redirects.find(r=>r.source===source);
+      assert.equal(redirect.destination,destination);
+      assert.equal(redirect.permanent,true);
+      assert(landing.includes('id="'+destination.slice(2)+'"'));
+      assert(!config.rewrites.some(r=>r.source===source));
     }
-    assert.equal(titles.size,6);assert.equal(descriptions.size,6);
   } finally {fs.rmSync(tmp,{recursive:true,force:true});}
 });
 

@@ -45,8 +45,11 @@ function localServer() {
   const server = http.createServer((req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      // Match the real explicit static SEO rewrites before SPA fallback.
-      const rewrite=require('../vercel.json').rewrites.find(rule=>rule.source===pathname);
+      // Match the configured legacy redirects before SPA fallback.
+      const config=require('../vercel.json');
+      const redirect=config.redirects?.find(rule=>rule.source===pathname);
+      if(redirect){res.writeHead(redirect.permanent?308:307,{location:redirect.destination});res.end();return;}
+      const rewrite=config.rewrites.find(rule=>rule.source===pathname);
       let file = path.resolve(root, '.' + (rewrite?.destination||pathname));
       if (!file.startsWith(root + path.sep) && file !== root) {
         res.writeHead(403); res.end(); return;
@@ -375,20 +378,20 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({headless:true});
-    // Public pages must work without JavaScript or Supabase.
+    // Public homepage remains readable without JS; retired pages redirect.
     const seoContext=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:720}});
     const seoPage=await seoContext.newPage();
     try{
-      for(const route of require('../scripts/public-seo-pages.cjs').routes){
-        const response=await seoPage.goto(new URL(route,baseUrl).href);
-        assert.equal(new URL(seoPage.url()).pathname,route,'SEO route must resolve to its own clean URL');
+      for(const redirect of require('../vercel.json').redirects.filter(r=>!r.source.startsWith('/seo/')&&!r.source.endsWith('/'))){
+        const response=await seoPage.goto(new URL(redirect.source,baseUrl).href);
         assert.equal(response.status(),200);
+        assert.equal(new URL(seoPage.url()).pathname,'/');
+        assert.equal(new URL(seoPage.url()).hash,redirect.destination.slice(1));
         assert.equal(await seoPage.locator('h1').count(),1);
-        assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br'+route);
+        assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br/');
         assert.equal(await seoPage.locator('script[src]').count(),0);
-        assert.equal(await seoPage.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().getAttribute('href'),'/app?agendar=1');
       }
-      console.log('PASS static-seo-no-javascript');
+      console.log('PASS single-page-static-and-legacy-redirects');
     }finally{await seoContext.close();}
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
@@ -403,7 +406,8 @@ async function main() {
         assert.equal(await page.getByRole('link',{name:'Acesse o App',exact:true}).getAttribute('href'),'/app');
         await page.getByLabel('Serviços',{exact:true}).click();
         await page.getByRole('link',{name:'Todos os serviços',exact:true}).click();
-        await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
+        await page.locator('#nossos-servicos').getByRole('heading',{name:'Um ritual. Infinitas formas.'}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).hash,'#nossos-servicos');
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Abrir meu perfil e aplicativo'}).click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
@@ -545,8 +549,8 @@ async function main() {
         assert.equal(await gel.evaluate(e=>e.open),false);
         await gel.locator('summary').click();
         assert.equal(await gel.evaluate(e=>e.open),true);
-        await gel.getByRole('link',{name:'Conhecer banho de gel',exact:true}).click();
-        await page.getByRole('heading',{name:'Banho de gel em Diadema',exact:true}).waitFor({state:'visible'});
+        await gel.getByRole('link',{name:'Ver valores e horários no app',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(baseUrl);
         await page.locator('#experiencia').getByRole('link',{name:'Escolha seu horário',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
@@ -601,17 +605,39 @@ async function main() {
         await page.goto(new URL('/'+hash,baseUrl).href);
         await page.waitForURL(url=>url.pathname==='/app'&&url.hash===hash);
       });
-    await testPage(browser,baseUrl,'seo-booking-and-gallery-links',
-      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
-        await page.getByRole('link',{name:'Conheça os procedimentos',exact:true}).click();
-        await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
-        await page.getByRole('link',{name:'Banho de gel',exact:true}).click();
-        await page.getByRole('heading',{name:'Banho de gel em Diadema',exact:true}).waitFor({state:'visible'});
-        await page.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().click();
+    for(const viewport of [{width:320,height:720},{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'single-page-navigation-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        const nav=page.locator('.editorial-nav');
+        for(const [name,slug] of [['Alongamento molde F1','alongamento-f1'],['Banho de gel','banho-de-gel'],['Esmaltação em gel','esmaltacao-em-gel']]){
+          await page.goto(baseUrl);
+          await nav.getByLabel('Serviços',{exact:true}).click();
+          await nav.getByRole('link',{name,exact:true}).click();
+          assert.equal(new URL(page.url()).pathname,'/');
+          assert.equal(new URL(page.url()).hash,'#'+slug);
+          assert.equal(await page.locator('#'+slug).evaluate(e=>e.open),true);
+          assert.equal(await page.locator('.care-menu-item[open]').count(),1);
+          assert.equal(await nav.locator('details').evaluate(e=>e.open),false);
+          await page.waitForFunction(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.top>=-3&&r.top<innerHeight;},slug);
+        }
+        for(const [name,id] of [['O Studio','experiencia'],['Especialista','nossa-profissional'],['Endereço','endereco'],['Contato','contato']]){
+          await page.goto(baseUrl);
+          await nav.getByRole('link',{name,exact:true}).click();
+          assert.equal(new URL(page.url()).pathname,'/');
+          assert.equal(new URL(page.url()).hash,'#'+id);
+          await page.waitForFunction(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.top>=-3&&r.top<innerHeight;},id);
+        }
+        assert(await page.locator('#endereco').getByText('Rua Santa Cruz, 537 · Diadema, SP',{exact:false}).count());
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await page.goto(new URL('/servicos/banho-de-gel',baseUrl).href);
+        await page.waitForFunction(()=>document.getElementById('banho-de-gel').open);
+        assert.equal(new URL(page.url()).pathname,'/');
+        assert.equal(new URL(page.url()).hash,'#banho-de-gel');
+        await page.locator('#banho-de-gel').getByRole('link',{name:'Ver valores e horários no app'}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(new URL('/app?galeria=1',baseUrl).href);
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
+    }
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
       await page.getByText('Unhas impecáveis. Um momento só seu.', {exact:true}).waitFor({state:'visible',timeout:25000});
       await page.getByText('Banho de Gel', {exact:true}).first().waitFor({state:'visible'});
