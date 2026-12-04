@@ -1013,6 +1013,13 @@ async function main() {
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'retention-reward'},async page=>{
         await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
         await page.getByText(/Faltam 150 pontos para subir de nível/).waitFor({state:'visible'});
+        await page.getByText('NÍVEL BRONZE',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Próximo: Prata',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Meta para Prata: 500 pontos acumulados',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('350 pontos acumulados',{exact:true}).waitFor({state:'visible'});
+        const progress=page.getByRole('progressbar',{name:'Progresso do nível'});
+        await progress.waitFor({state:'visible'});
+        assert.equal(await progress.getAttribute('aria-valuenow'),'70');
         assert.equal(await page.getByText('Recompensas com seu saldo',{exact:true}).count(),0,'Home only shows the level goal');
         await page.getByRole('button',{name:'Atualizar TR Points'}).waitFor({state:'visible'});
         await page.getByRole('button',{name:'Ver serviços do TR Points'}).click();
