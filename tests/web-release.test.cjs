@@ -38,6 +38,12 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/aria-label="Pausar movimento automático"/);
     assert.match(landing,/border-top:2px solid #fff/);
     assert.match(landing,/SPEED=42/);
+    assert.match(landing,/RESUME_DELAY=2500/);
+    assert.match(landing,/id="nossos-servicos"/);
+    assert.equal((landing.match(/<details class="care-menu-item">/g)||[]).length,3);
+    assert.match(landing,/Um ritual\.<br><em>Infinitas formas\.<\/em>/);
+    assert.match(landing,/class="care-menu-all" href="\/app\?agendar=1"/);
+    assert.doesNotMatch(landing,/Escolha seu próximo cuidado/);
     assert.match(landing,/requestAnimationFrame\(frame\)/);
     assert.match(landing,/id="experiencia"/);
     assert.match(landing,/Seu tempo\. Seu estilo\.<br><em>Seu cuidado\.<\/em>/);
