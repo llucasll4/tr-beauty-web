@@ -14,6 +14,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.copyFileSync(path.join(__dirname,'..','scripts','public-landing.cjs'),path.join(tmp,'scripts','public-landing.cjs'));
     fs.mkdirSync(path.join(tmp,'assets','public'),{recursive:true});
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-1600.webp'),path.join(tmp,'assets','public','thalita-banner-1600.webp'));
+    fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-hq.avif'),path.join(tmp,'assets','public','thalita-banner-hq.avif'));
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
@@ -38,6 +39,11 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.equal(portrait.length,12704);
     const digest=require('node:crypto').createHash('sha1').update(Buffer.from('blob '+portrait.length+'\0')).update(portrait).digest('hex');
     assert.equal(digest,'23c3a781637379dc358e5771bea781c818abac11');
+    assert.match(landing,/<source type="image\/avif" srcset="\/studio\/thalita-banner-hq\.avif">/);
+    const high=fs.readFileSync(path.join(tmp,'dist','studio','thalita-banner-hq.avif'));
+    assert.equal(high.toString('ascii',4,12),'ftypavif');
+    assert.equal(high.length,19287);
+    assert.equal(require('node:crypto').createHash('sha1').update(Buffer.from('blob '+high.length+'\0')).update(high).digest('hex'),'7a91d3756613ec360f071477d70a3e11a6f129ea');
     assert.doesNotMatch(landing,/<script[^>]*src=|_expo\/static|service_role/);
     assert.match(html,/name="robots" content="noindex,follow"/);
     assert.match(html,/lang="pt-BR"/);

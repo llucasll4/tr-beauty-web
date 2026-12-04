@@ -26,6 +26,7 @@ const mime = {
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.ttf': 'font/ttf',
 };
 const testServices = [{
@@ -397,6 +398,7 @@ async function main() {
         const portrait=page.locator('.editorial-hero img');
         await portrait.waitFor({state:'visible'});
         await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
+        assert((await portrait.evaluate(img=>img.currentSrc)).endsWith('/studio/thalita-banner-hq.avif'),'Chromium uses the improved banner');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile overflow');
         assert.equal(await page.getByRole('link',{name:'Acesse o App',exact:true}).getAttribute('href'),'/app');
         await page.getByLabel('Serviços',{exact:true}).click();
