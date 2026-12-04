@@ -3,7 +3,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const {generatePublicPages}=require('./public-seo-pages.cjs');
 const {generateLanding}=require('./public-landing.cjs');
 const root = path.resolve(__dirname, '..', 'dist');
 const domain = 'https://trbeautyconcept.com.br';
@@ -95,7 +94,7 @@ const tags=[
 ].join('\n');
 html=html.replace(/<\/head>/i,tags+'\n</head>');
 // Human-readable fallback for browsers without JS. Real crawlable public destinations.
-html=html.replace(/<\/body>/i,'<noscript><main style="padding:24px;font-family:system-ui;color:#402816"><h1>TR Beauty Concept — Nail design em Diadema</h1><p>Conheça o estúdio e seus procedimentos. O agendamento online requer JavaScript.</p><p><a href="/servicos">Serviços de nail design</a> · <a href="/sobre">Sobre o estúdio</a> · <a href="/contato">Contato e localização</a></p></main></noscript></body>');
+html=html.replace(/<\/body>/i,'<noscript><main style="padding:24px;font-family:system-ui;color:#402816"><h1>TR Beauty Concept — Nail design em Diadema</h1><p>Conheça o estúdio e seus procedimentos. O agendamento online requer JavaScript.</p><p><a href="/#nossos-servicos">Serviços de nail design</a> · <a href="/#experiencia">Sobre o estúdio</a> · <a href="/#endereco">Contato e localização</a></p></main></noscript></body>');
 html=html.replace(/<\/head>/i,'<meta name="robots" content="noindex,follow">\n</head>');
 write('app.html',html);
 const manifest={
@@ -108,6 +107,7 @@ write('robots.txt','User-agent: *\nAllow: /\nSitemap: '+domain+'/sitemap.xml\n')
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+domain+'/</loc></url></urlset>\n');
 for(const n of [192,512]) write('tr-icon-'+n+'.png',png(n,n));
 write('social-cover.png',png(1200,630));
-generatePublicPages(root);
+// No standalone public pages: only the homepage and existing app are generated.
+fs.rmSync(path.join(root,'seo'),{recursive:true,force:true});
 generateLanding(root);
-console.log('TR Beauty: SEO, Open Graph, manifest, ícones e seis páginas públicas gerados.');
+console.log('TR Beauty: página pública única, SEO, Open Graph, manifest e ícones gerados.');

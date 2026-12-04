@@ -26,6 +26,7 @@ const mime = {
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.ttf': 'font/ttf',
 };
 const testServices = [{
@@ -44,8 +45,11 @@ function localServer() {
   const server = http.createServer((req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      // Match the real explicit static SEO rewrites before SPA fallback.
-      const rewrite=require('../vercel.json').rewrites.find(rule=>rule.source===pathname);
+      // Match the configured legacy redirects before SPA fallback.
+      const config=require('../vercel.json');
+      const redirect=config.redirects?.find(rule=>rule.source===pathname);
+      if(redirect){res.writeHead(redirect.permanent?308:307,{location:redirect.destination});res.end();return;}
+      const rewrite=config.rewrites.find(rule=>rule.source===pathname);
       let file = path.resolve(root, '.' + (rewrite?.destination||pathname));
       if (!file.startsWith(root + path.sep) && file !== root) {
         res.writeHead(403); res.end(); return;
@@ -374,35 +378,48 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({headless:true});
-    // Public pages must work without JavaScript or Supabase.
+    // Public homepage remains readable without JS; retired pages redirect.
     const seoContext=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:720}});
     const seoPage=await seoContext.newPage();
     try{
-      for(const route of require('../scripts/public-seo-pages.cjs').routes){
-        const response=await seoPage.goto(new URL(route,baseUrl).href);
-        assert.equal(new URL(seoPage.url()).pathname,route,'SEO route must resolve to its own clean URL');
+      for(const redirect of require('../vercel.json').redirects.filter(r=>!r.source.startsWith('/seo/')&&!r.source.endsWith('/'))){
+        const response=await seoPage.goto(new URL(redirect.source,baseUrl).href);
         assert.equal(response.status(),200);
+        assert.equal(new URL(seoPage.url()).pathname,'/');
+        assert.equal(new URL(seoPage.url()).hash,redirect.destination.slice(1));
         assert.equal(await seoPage.locator('h1').count(),1);
-        assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br'+route);
+        assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br/');
         assert.equal(await seoPage.locator('script[src]').count(),0);
-        assert.equal(await seoPage.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().getAttribute('href'),'/app?agendar=1');
       }
-      console.log('PASS static-seo-no-javascript');
+      console.log('PASS single-page-static-and-legacy-redirects');
     }finally{await seoContext.close();}
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
-        // Real portfolio URI, fixture bytes: never depend on the live storage during CI.
-        await page.route('https://gotdntnqiwhdkopaxrbb.supabase.co/storage/v1/object/public/portfolio/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN1sAAAAASUVORK5CYII=','base64')}));
         await page.goto(baseUrl);
         await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado só seu.'}).waitFor({state:'visible'});
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
-        await page.getByLabel('Abrir menu').click();
-        await page.getByRole('link',{name:'Serviços',exact:true}).click();
-        await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
+        const portrait=page.locator('.editorial-hero img');
+        await portrait.waitFor({state:'visible'});
+        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
+        assert((await portrait.evaluate(img=>img.currentSrc)).endsWith('/studio/thalita-banner-hq.avif'),'Chromium uses the improved banner');
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile overflow');
+        assert.equal(await page.getByRole('link',{name:'Acesse o App',exact:true}).getAttribute('href'),'/app');
+        await page.getByLabel('Serviços',{exact:true}).click();
+        await page.getByRole('link',{name:'Todos os serviços',exact:true}).click();
+        await page.locator('#nossos-servicos').getByRole('heading',{name:'Um ritual. Infinitas formas.'}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).hash,'#nossos-servicos');
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Abrir meu perfil e aplicativo'}).click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
         assert.equal(new URL(page.url()).pathname,'/app');
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/app');
+        await page.goto(baseUrl);
+        await page.getByRole('link',{name:'Endereço',exact:true}).click();
+        await page.locator('#endereco').waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).hash,'#endereco');
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Consultar horários disponíveis',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
@@ -410,6 +427,169 @@ async function main() {
         await page.getByRole('link',{name:'Conhecer nossos trabalhos',exact:true}).click();
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
+    // The public first fold must adapt to wide and short desktop browsers.
+    for(const viewport of [{width:1280,height:720},{width:1440,height:900},{width:1024,height:600},{width:320,height:640}]){
+      await testPage(browser,baseUrl,'editorial-responsive-'+viewport.width+'x'+viewport.height,{viewport},async page=>{
+        await page.goto(baseUrl);
+        await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
+        const geometry=await page.evaluate(()=>{
+          const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
+          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
+        });
+        assert(geometry.scrollWidth<=viewport.width,'No horizontal overflow');
+        assert(Math.abs(geometry.hero.w-viewport.width)<=1,'Hero spans the entire viewport');
+        if(viewport.width>=760){
+          assert.equal(geometry.headerPosition,'absolute','Header overlays the hero');
+          assert(Math.abs(geometry.hero.y-geometry.header.y)<=1,'Header and hero share the top edge');
+          assert.equal(geometry.objectFit,'cover','Full-width landscape photo retains its aspect ratio');
+          assert(geometry.cta.bottom<=viewport.height,'CTA visible in first fold');
+          assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
+          assert(Math.abs(geometry.photo.w-geometry.hero.w)<=1&&Math.abs(geometry.photo.h-geometry.hero.h)<=1,'Banner fills stage without side margins');
+          assert(await page.locator('.editorial-hero img').evaluate(img=>img.naturalWidth===1600&&img.naturalHeight===750),'Original landscape aspect ratio preserved');
+        }
+        await page.getByRole('link',{name:'Acesse o App',exact:true}).click();
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
+      });
+    }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'public-portfolio-carousel-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        let reads=0;
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',async route=>{
+          const request=route.request();const u=new URL(request.url());
+          if(u.searchParams.get('select')!=='id,title,image_path,extra_image_paths,image_variants')return route.fallback();
+          reads++;
+          assert.equal(request.method(),'GET');
+          assert.equal(request.headers().authorization,undefined,'No session credential needed');
+          await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([
+            {id:'1',title:'Trabalho 1',image_path:'works/one.png',extra_image_paths:['works/extra.png'],image_variants:{'works/one.png':{feed:'works/variants/one/feed.webp'}}},
+            ...Array.from({length:5},(_,i)=>({id:String(i+2),title:'Trabalho '+(i+2),image_path:'works/photo-'+(i+2)+'.png',extra_image_paths:[],image_variants:{}}))
+          ])});
+        });
+        await page.goto(baseUrl);
+        const gallery=page.locator('#public-portfolio');await gallery.scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-slide img').length===7);
+        assert.equal(reads,1);
+        assert.equal(await gallery.locator('img').first().getAttribute('src'),'https://example.supabase.co/storage/v1/object/public/portfolio/works/variants/one/feed.webp');
+        assert.equal(await gallery.locator('img[loading="lazy"]').count(),7);
+        const rail=gallery.locator('.portfolio-rail');const before=await rail.evaluate(e=>e.scrollLeft);
+        await gallery.getByRole('button',{name:'Próxima foto',exact:true}).click();
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+10,before);
+        await gallery.getByRole('button',{name:'Foto anterior',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft<=2);
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      });
+    }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'portfolio-visible-when-api-fails-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
+        await page.goto(baseUrl);
+        const section=page.locator('#public-portfolio');await section.scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>[...document.querySelectorAll('.portfolio-slide img')].some(i=>i.complete&&i.naturalWidth>0));
+        await page.waitForTimeout(250);
+        assert.equal(await section.locator('.portfolio-slide:not([hidden])').count(),6);
+        assert.equal(await section.locator('.portfolio-link').isVisible(),false);
+        const geometry=await page.evaluate(()=>{const hero=document.querySelector('.editorial-stage').getBoundingClientRect(),rail=document.querySelector('.portfolio-rail').getBoundingClientRect(),slide=document.querySelector('.portfolio-slide').getBoundingClientRect();return {gap:rail.top-hero.bottom,rail:rail.width,slide:slide.width};});
+        assert(Math.abs(geometry.gap-2)<=1,'Only a fine white separator below hero');
+        assert.equal(await section.evaluate(e=>getComputedStyle(e).borderTopColor),'rgb(255, 255, 255)');
+        assert(Math.abs(geometry.rail-viewport.width)<=1,'Full-bleed rail');
+        assert(Math.abs(geometry.slide-viewport.width*(viewport.width>=760?.25:.72))<=2,'Responsive photo width');
+        await section.getByRole('button',{name:'Próxima foto',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft>10);
+      });
+    }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'portfolio-continuous-and-experience-'+viewport.width,{viewport,hasTouch:viewport.width<760,reducedMotion:'no-preference'},async page=>{
+        await page.route('https://example.supabase.co/rest/v1/portfolio_photos?*',r=>r.fulfill({status:503,contentType:'application/json',body:'{}'}));
+        await page.goto(baseUrl);
+        const section=page.locator('#public-portfolio');await section.scrollIntoViewIfNeeded();
+        const rail=section.locator('.portfolio-rail');
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-repeat').length>0);
+        const scroll=()=>rail.evaluate(e=>e.scrollLeft);
+        const start=await scroll();
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,start,{timeout:5000});
+        const moving=await scroll();
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,moving,{timeout:5000});
+        // A stationary mouse hovering over the gallery must not stop it.
+        if(viewport.width>=760){await rail.hover();const before=await scroll();await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,before,{timeout:5000});}
+        // Move near the end of the original sequence and verify seamless reset.
+        await rail.evaluate(e=>{e.scrollLeft=e.querySelector('.portfolio-repeat').offsetLeft-e.querySelector('.portfolio-slide').offsetLeft-14;});
+        await page.waitForFunction(()=>document.querySelector('.portfolio-rail').scrollLeft<100,{}, {timeout:5000});
+        await section.getByRole('button',{name:'Próxima foto',exact:true}).click();
+        await page.waitForTimeout(850);
+        const paused=await scroll();await page.waitForTimeout(600);assert.equal(await scroll(),paused,'Arrow pauses movement during interaction');
+        await section.getByRole('button',{name:'Próxima foto',exact:true}).click();
+        await page.waitForTimeout(850);
+        const selected=await scroll();await page.waitForTimeout(700);assert.equal(await scroll(),selected,'Second arrow restarts idle delay');
+        await page.waitForFunction(x=>document.querySelector('.portfolio-rail').scrollLeft>x+12,selected,{timeout:5000});
+        const resumed=await scroll();assert(resumed>selected&&resumed<selected+100,'Resumes from the selected position');
+        await section.getByRole('button',{name:'Pausar movimento automático',exact:true}).click();
+        await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).waitFor({state:'visible'});
+        const explicit=await scroll();await page.waitForTimeout(2800);assert.equal(await scroll(),explicit,'Explicit accessibility pause stays paused');
+        await section.getByRole('button',{name:'Retomar movimento automático',exact:true}).click();
+        await page.waitForFunction(x=>Math.abs(document.querySelector('.portfolio-rail').scrollLeft-x)>12,explicit,{timeout:5000});
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await page.waitForFunction(()=>document.querySelectorAll('.portfolio-repeat').length===0);
+        const still=await scroll();await page.waitForTimeout(800);assert.equal(await scroll(),still);
+        const experience=page.locator('#experiencia');
+        await experience.scrollIntoViewIfNeeded();
+        assert(await experience.getByRole('heading',{name:'Seu tempo. Seu estilo. Seu cuidado.'}).isVisible());
+        const position=await page.evaluate(()=>({section:document.querySelector('#public-portfolio').getBoundingClientRect().bottom,experience:document.querySelector('#experiencia').getBoundingClientRect().top,columns:getComputedStyle(document.querySelector('.experience-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(position.section-position.experience)<=1,'Experience immediately below gallery');
+        assert.equal(position.overflow,false);
+        assert.equal(position.columns.trim().split(/\s+/).length,viewport.width>=760?2:1);
+        const care=page.locator('#nossos-servicos');
+        await care.scrollIntoViewIfNeeded();
+        assert(await care.getByRole('heading',{name:'Um ritual. Infinitas formas.'}).isVisible());
+        assert.equal(await care.locator('details').count(),3);
+        const g=await page.evaluate(()=>({gap:document.querySelector('#nossos-servicos').getBoundingClientRect().top-document.querySelector('#experiencia').getBoundingClientRect().bottom,columns:getComputedStyle(document.querySelector('.care-menu-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(g.gap)<=1,'Care menu directly follows experience');
+        assert.equal(g.overflow,false);
+        assert.equal(g.columns.trim().split(/\s+/).length,viewport.width>=760?2:1);
+        const gel=care.locator('details').nth(1);
+        assert.equal(await gel.evaluate(e=>e.open),false);
+        await gel.locator('summary').click();
+        assert.equal(await gel.evaluate(e=>e.open),true);
+        await gel.getByRole('link',{name:'Ver valores e horários no app',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+        await page.goto(baseUrl);
+        await page.locator('#experiencia').getByRole('link',{name:'Escolha seu horário',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+        await page.goto(baseUrl);
+        await page.locator('#nossos-servicos').getByRole('link',{name:'Consultar valores e horários',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+      });
+    }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'studio-artist-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        await page.goto(baseUrl);
+        const artist=page.locator('#nossa-profissional');await artist.scrollIntoViewIfNeeded();
+        await artist.getByRole('heading',{name:'Cuidado feito por quem ama.'}).waitFor({state:'visible'});
+        assert(await artist.getByRole('heading',{name:/Thalita Rebeca/}).isVisible());
+        await page.waitForFunction(()=>document.querySelector('.artist-portrait img')?.naturalWidth===918&&document.querySelector('.artist-portrait img')?.naturalHeight===1600);
+        const g=await page.evaluate(()=>({gap:document.querySelector('#nossa-profissional').getBoundingClientRect().top-document.querySelector('#nossos-servicos').getBoundingClientRect().bottom,columns:getComputedStyle(document.querySelector('.studio-artist-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(g.gap)<=1,'Artist directly follows service menu');
+        assert.equal(g.overflow,false);
+        assert.equal(g.columns.trim().split(/\s+/).length,viewport.width>=760?2:1);
+        assert.equal(await artist.getByRole('link',{name:'Conheça seu trabalho',exact:true}).getAttribute('href'),'https://www.instagram.com/__thalitanaildesign/');
+        await artist.getByRole('link',{name:'Agende com a Thalita',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+      });
+    }
+    for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'studio-reviews-empty-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        await page.goto(baseUrl);
+        const reviews=page.locator('#avaliacoes');
+        await reviews.scrollIntoViewIfNeeded();
+        await reviews.getByRole('heading',{name:'Histórias de quem nos escolhe.'}).waitFor({state:'visible'});
+        assert(await reviews.getByRole('heading',{name:'Cada atendimento tem uma história.'}).isVisible());
+        assert.equal(await reviews.locator('.review-entry,.review-stars').count(),0,'No fabricated reviews or ratings');
+        const geometry=await page.evaluate(()=>({gap:document.querySelector('#avaliacoes').getBoundingClientRect().top-document.querySelector('#nossa-profissional').getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth>innerWidth}));
+        assert(Math.abs(geometry.gap)<=1,'Reviews immediately follow the artist profile');
+        assert.equal(geometry.overflow,false);
+        await reviews.getByRole('link',{name:'Reserve seu momento',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+      });
+    }
     await testPage(browser,baseUrl,'legacy-home-links',
       {viewport:{width:390,height:844}},async page=>{
         await page.goto(new URL('/?agendar=1',baseUrl).href);
@@ -425,17 +605,39 @@ async function main() {
         await page.goto(new URL('/'+hash,baseUrl).href);
         await page.waitForURL(url=>url.pathname==='/app'&&url.hash===hash);
       });
-    await testPage(browser,baseUrl,'seo-booking-and-gallery-links',
-      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
-        await page.getByRole('link',{name:'Conheça os procedimentos',exact:true}).click();
-        await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
-        await page.getByRole('link',{name:'Banho de gel',exact:true}).click();
-        await page.getByRole('heading',{name:'Banho de gel em Diadema',exact:true}).waitFor({state:'visible'});
-        await page.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().click();
+    for(const viewport of [{width:320,height:720},{width:390,height:844},{width:1280,height:720}]){
+      await testPage(browser,baseUrl,'single-page-navigation-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
+        const nav=page.locator('.editorial-nav');
+        for(const [name,slug] of [['Alongamento molde F1','alongamento-f1'],['Banho de gel','banho-de-gel'],['Esmaltação em gel','esmaltacao-em-gel']]){
+          await page.goto(baseUrl);
+          await nav.getByLabel('Serviços',{exact:true}).click();
+          await nav.getByRole('link',{name,exact:true}).click();
+          assert.equal(new URL(page.url()).pathname,'/');
+          assert.equal(new URL(page.url()).hash,'#'+slug);
+          assert.equal(await page.locator('#'+slug).evaluate(e=>e.open),true);
+          assert.equal(await page.locator('.care-menu-item[open]').count(),1);
+          assert.equal(await nav.locator('details').evaluate(e=>e.open),false);
+          await page.waitForFunction(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.top>=-3&&r.top<innerHeight;},slug);
+        }
+        for(const [name,id] of [['O Studio','experiencia'],['Especialista','nossa-profissional'],['Endereço','endereco'],['Contato','contato']]){
+          await page.goto(baseUrl);
+          await nav.getByRole('link',{name,exact:true}).click();
+          assert.equal(new URL(page.url()).pathname,'/');
+          assert.equal(new URL(page.url()).hash,'#'+id);
+          await page.waitForFunction(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.top>=-3&&r.top<innerHeight;},id);
+        }
+        assert(await page.locator('#endereco').getByText('Rua Santa Cruz, 537 · Diadema, SP',{exact:false}).count());
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await page.goto(new URL('/servicos/banho-de-gel',baseUrl).href);
+        await page.waitForFunction(()=>document.getElementById('banho-de-gel').open);
+        assert.equal(new URL(page.url()).pathname,'/');
+        assert.equal(new URL(page.url()).hash,'#banho-de-gel');
+        await page.locator('#banho-de-gel').getByRole('link',{name:'Ver valores e horários no app'}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(new URL('/app?galeria=1',baseUrl).href);
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
+    }
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
       await page.getByText('Unhas impecáveis. Um momento só seu.', {exact:true}).waitFor({state:'visible',timeout:25000});
       await page.getByText('Banho de Gel', {exact:true}).first().waitFor({state:'visible'});

@@ -4,36 +4,104 @@
   "framework": null,
   "rewrites": [
     {
-      "source": "/servicos",
-      "destination": "/seo/servicos.html"
-    },
-    {
-      "source": "/servicos/alongamento-f1",
-      "destination": "/seo/servicos/alongamento-f1.html"
-    },
-    {
-      "source": "/servicos/banho-de-gel",
-      "destination": "/seo/servicos/banho-de-gel.html"
-    },
-    {
-      "source": "/servicos/esmaltacao-em-gel",
-      "destination": "/seo/servicos/esmaltacao-em-gel.html"
-    },
-    {
-      "source": "/sobre",
-      "destination": "/seo/sobre.html"
-    },
-    {
-      "source": "/contato",
-      "destination": "/seo/contato.html"
-    },
-    {
       "source": "/app",
       "destination": "/app.html"
     },
     {
       "source": "/(.*)",
       "destination": "/app.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/servicos",
+      "destination": "/#nossos-servicos",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/",
+      "destination": "/#nossos-servicos",
+      "permanent": true
+    },
+    {
+      "source": "/seo/servicos.html",
+      "destination": "/#nossos-servicos",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/alongamento-f1",
+      "destination": "/#alongamento-f1",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/alongamento-f1/",
+      "destination": "/#alongamento-f1",
+      "permanent": true
+    },
+    {
+      "source": "/seo/servicos/alongamento-f1.html",
+      "destination": "/#alongamento-f1",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/banho-de-gel",
+      "destination": "/#banho-de-gel",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/banho-de-gel/",
+      "destination": "/#banho-de-gel",
+      "permanent": true
+    },
+    {
+      "source": "/seo/servicos/banho-de-gel.html",
+      "destination": "/#banho-de-gel",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/esmaltacao-em-gel",
+      "destination": "/#esmaltacao-em-gel",
+      "permanent": true
+    },
+    {
+      "source": "/servicos/esmaltacao-em-gel/",
+      "destination": "/#esmaltacao-em-gel",
+      "permanent": true
+    },
+    {
+      "source": "/seo/servicos/esmaltacao-em-gel.html",
+      "destination": "/#esmaltacao-em-gel",
+      "permanent": true
+    },
+    {
+      "source": "/sobre",
+      "destination": "/#experiencia",
+      "permanent": true
+    },
+    {
+      "source": "/sobre/",
+      "destination": "/#experiencia",
+      "permanent": true
+    },
+    {
+      "source": "/seo/sobre.html",
+      "destination": "/#experiencia",
+      "permanent": true
+    },
+    {
+      "source": "/contato",
+      "destination": "/#endereco",
+      "permanent": true
+    },
+    {
+      "source": "/contato/",
+      "destination": "/#endereco",
+      "permanent": true
+    },
+    {
+      "source": "/seo/contato.html",
+      "destination": "/#endereco",
+      "permanent": true
     }
   ]
 }
