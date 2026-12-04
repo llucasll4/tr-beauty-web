@@ -362,21 +362,24 @@ async function main() {
   try {
     browser = await chromium.launch({headless:true});
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
-      await page.getByText('Seu momento de cuidado começa aqui', {exact:true}).waitFor({state:'visible',timeout:25000});
+      await page.getByText('Unhas impecáveis. Um momento só seu.', {exact:true}).waitFor({state:'visible',timeout:25000});
       await page.getByText('Banho de Gel', {exact:true}).first().waitFor({state:'visible'});
-      await page.getByText('Entrar ou criar conta',{exact:true}).last().click();
+      await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
+      await page.getByRole('button',{name:'Selecionar Banho de Gel'}).waitFor({state:'visible'});
+      await page.getByRole('button',{name:'Voltar',exact:true}).click();
+      await page.getByRole('button',{name:'Entrar ou criar conta',exact:true}).last().click();
       await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
       await page.getByText('Continuar navegando sem conta').click();
-      await page.getByText('Seu momento de cuidado começa aqui',{exact:true}).waitFor({state:'visible'});
+      await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
     });
     await testPage(browser,baseUrl,'guest-mobile',
       {viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},
       async page => {
-        await page.getByText('Seu momento de cuidado começa aqui',{exact:true}).waitFor({state:'visible',timeout:25000});
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible',timeout:25000});
         await page.getByText('Banho de Gel',{exact:true}).first().waitFor({state:'visible'});
         await page.getByText('Galeria',{exact:true}).last().click();
         await page.getByText('Início',{exact:true}).last().click();
-        await page.getByText('Seu momento de cuidado começa aqui',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
       });
     await testPage(browser,baseUrl,'gallery-progressive-images',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'gallery'},
@@ -417,6 +420,23 @@ async function main() {
         await page.getByRole('button',{name:'Fechar filtros',exact:true}).click();
         assert.equal(await page.getByRole('button',{name:'Filtrar: Alongamento',exact:true}).count(),0);
         await page.getByRole('button',{name:'Ampliar Inspiração teste 1',exact:true}).waitFor({state:'visible'});
+      });
+    await testPage(browser,baseUrl,'growth-no-idle-availability',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'client'},async page=>{
+        // Resource timing includes requests made before this callback.
+        await page.getByText('Olá, Cliente!').waitFor({state:'visible',timeout:25000});
+        await page.getByText('Banho de Gel',{exact:true}).first().waitFor({state:'visible'});
+        await page.waitForTimeout(350);
+        const count=await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/rpc/available_slots')).length);
+        assert.equal(count,0,'Home must not query booking availability');
+        await page.getByRole('button',{name:'Reservas',exact:true}).last().click();
+        await page.getByRole('button',{name:'Agendar novo horário'}).click();
+        const request=page.waitForRequest(r=>r.url().includes('/rpc/available_slots'));
+        // Availability may start when the booking screen opens with a default service;
+        // choosing a different service must always query its real slots.
+        await page.getByRole('button',{name:'Selecionar Alongamento'}).click();
+        await request;
+        await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
       });
     // Accessibility regression: small mobile viewports, touch targets and selected navigation.
     await testPage(browser,baseUrl,'mobile-a11y-320',

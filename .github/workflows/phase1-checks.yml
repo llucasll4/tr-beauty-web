@@ -32,6 +32,8 @@ jobs:
         run: npm test
       - name: Build Expo web
         run: npm run build
+      - name: Check JavaScript transfer budget
+        run: node scripts/check-web-budget.cjs
       # Playwright is isolated from app dependencies and installed AFTER build.
       # Browser tests use only fake accounts and an offline Supabase fixture.
       - name: Install pinned Chromium for browser tests

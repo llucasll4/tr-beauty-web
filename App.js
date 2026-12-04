@@ -202,7 +202,9 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
     setSelectedTime(null);
     setSlots([]);
     setBookingError('');
-    if (!user || !selectedServiceId || !selectedDate) return;
+    // Do not query booking availability on Home, Profile or Admin.
+    setSlotsLoading(false);
+    if (!user || isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate) return;
     setSlotsLoading(true);
     supabase.rpc('available_slots', { p_service_id: selectedServiceId, p_date: selectedDate })
       .then(({ data, error }) => {
@@ -213,7 +215,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       .catch(err => { if (!cancelled) setBookingError('Não conseguimos consultar os horários agora. Escolha outra data ou tente novamente.'); })
       .finally(() => { if (!cancelled) setSlotsLoading(false); });
     return () => { cancelled = true; };
-  }, [user?.id, selectedServiceId, selectedDate, bookingSuccess, myAppointmentsRefresh]);
+  }, [user?.id, isAdmin, currentScreen, bookingView, selectedServiceId, selectedDate, bookingSuccess, myAppointmentsRefresh]);
 
   async function confirmBooking() {
     if (!user) { onRequestAuth('Booking', selectedServiceId); return false; }

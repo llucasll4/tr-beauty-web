@@ -129,13 +129,21 @@ export default function HomeScreen({
         }} />
       </View> : (
         <View style={styles.guestCard}>
-          <View style={styles.guestCardHeader}>
-            <Ionicons name="sparkles-outline" size={25} color={colors.mocha}/>
-            <Text style={styles.guestCardTitle}>Seu momento de cuidado começa aqui</Text>
-          </View>
-          <Text style={styles.guestCardText}>Conheça nossos serviços, inspire-se nos trabalhos do estúdio e escolha seu próximo horário.</Text>
-          <TouchableOpacity style={styles.guestCardButton} accessibilityRole="button"
-            onPress={() => onRequestAuth('Home')}>
+          <Text style={styles.guestLocalLabel}>NAIL DESIGN · DIADEMA, SP</Text>
+          <Text style={styles.guestHeroTitle} accessibilityRole="header" aria-level={1}>Unhas impecáveis. Um momento só seu.</Text>
+          <Text style={styles.guestHeroText}>Alongamento molde F1, banho de gel e esmaltação em gel. Conheça os serviços, valores e trabalhos do estúdio.</Text>
+          <TouchableOpacity style={styles.guestHeroAction} accessibilityRole="button"
+            accessibilityLabel="Escolher meu serviço"
+            onPress={() => {
+              setSelectedTime(null);setPaymentMethod('cash');setBookingStartStep(1);
+              setBookingSuccess('');setBookingView('new');setCurrentScreen('Booking');
+            }}>
+            <Ionicons name="calendar-outline" size={20} color={colors.white}/>
+            <Text style={styles.guestHeroActionText}>Escolher meu serviço</Text>
+          </TouchableOpacity>
+          <Text style={styles.guestHeroNote}>Veja os serviços sem criar uma conta. Entre para escolher seu horário.</Text>
+          <TouchableOpacity style={styles.guestHeroSecondary} accessibilityRole="button"
+            accessibilityLabel="Entrar ou criar conta" onPress={() => onRequestAuth('Home')}>
             <Text style={styles.guestCardButtonText}>Entrar ou criar conta</Text>
             <Ionicons name="arrow-forward-outline" size={16} color={colors.mocha}/>
           </TouchableOpacity>
