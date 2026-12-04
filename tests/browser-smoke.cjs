@@ -560,8 +560,8 @@ async function main() {
         await page.goto(baseUrl);
         const artist=page.locator('#nossa-profissional');await artist.scrollIntoViewIfNeeded();
         await artist.getByRole('heading',{name:'Cuidado feito por quem ama.'}).waitFor({state:'visible'});
-        assert(await artist.getByRole('heading',{name:/Thalita/}).isVisible());
-        await page.waitForFunction(()=>document.querySelector('.artist-portrait img')?.naturalWidth===676&&document.querySelector('.artist-portrait img')?.naturalHeight===720);
+        assert(await artist.getByRole('heading',{name:/Thalita Rebeca/}).isVisible());
+        await page.waitForFunction(()=>document.querySelector('.artist-portrait img')?.naturalWidth===918&&document.querySelector('.artist-portrait img')?.naturalHeight===1600);
         const g=await page.evaluate(()=>({gap:document.querySelector('#nossa-profissional').getBoundingClientRect().top-document.querySelector('#nossos-servicos').getBoundingClientRect().bottom,columns:getComputedStyle(document.querySelector('.studio-artist-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
         assert(Math.abs(g.gap)<=1,'Artist directly follows service menu');
         assert.equal(g.overflow,false);

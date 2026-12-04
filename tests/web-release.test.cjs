@@ -15,7 +15,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.mkdirSync(path.join(tmp,'assets','public'),{recursive:true});
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-1600.webp'),path.join(tmp,'assets','public','thalita-banner-1600.webp'));
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-hq.avif'),path.join(tmp,'assets','public','thalita-banner-hq.avif'));
-    fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-portrait.webp'),path.join(tmp,'assets','public','thalita-portrait.webp'));
+    fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-rebeca-918.avif'),path.join(tmp,'assets','public','thalita-rebeca-918.avif'));
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
@@ -43,11 +43,12 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/id="nossos-servicos"/);
     assert.match(landing,/id="nossa-profissional"/);
     assert(landing.indexOf('id="nossos-servicos"')<landing.indexOf('id="nossa-profissional"'));
-    assert.match(landing,/Cuidado feito<br><em>por quem ama\.<\/em>/);
+    assert.match(landing,/Cuidado feito<br>por quem <em>ama\.<\/em>/);
+    assert.match(landing,/<h3 class="artist-name">Thalita Rebeca<span/);
     assert.match(landing,/class="artist-book" href="\/app\?agendar=1"/);
-    assert.match(landing,/<img src="\/studio\/thalita-portrait\.webp" width="676" height="720"/);
-    const artistPortrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-portrait.webp'));
-    assert.equal(require('node:crypto').createHash('sha1').update(Buffer.from('blob '+artistPortrait.length+'\0')).update(artistPortrait).digest('hex'),'d70e220493dcda3f21e732bc33fee97c1aae51d1');
+    assert.match(landing,/<img src="\/studio\/thalita-rebeca-918\.avif" width="918" height="1600"/);
+    const artistPortrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-rebeca-918.avif'));
+    assert.equal(require('node:crypto').createHash('sha1').update(Buffer.from('blob '+artistPortrait.length+'\0')).update(artistPortrait).digest('hex'),'a85099612d8d482dbe9a450834db5e124ebf0801');
     assert.equal((landing.match(/<details class="care-menu-item">/g)||[]).length,3);
     assert.match(landing,/Um ritual\.<br><em>Infinitas formas\.<\/em>/);
     assert.match(landing,/class="care-menu-all" href="\/app\?agendar=1"/);
