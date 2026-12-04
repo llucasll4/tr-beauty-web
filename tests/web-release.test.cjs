@@ -52,7 +52,10 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/works\/variants\/d95f78f4-a68b-4ac6-83d1-47a1823cabfd\/feed\.webp/);
     assert.match(landing,/aria-label="Foto anterior"/);
     assert.match(landing,/aria-label="Próxima foto"/);
-    assert.match(landing,/aria-label="Pausar movimento automático"/);
+    assert.doesNotMatch(landing,/data-playback|portfolio-playback/);
+    assert.match(landing,/aria-keyshortcuts="Space ArrowLeft ArrowRight"/);
+    assert.match(landing,/html,body\{background:#402816\}main\{background:#FAF9F5\}/);
+    assert.match(landing,/env\(safe-area-inset-bottom,0px\)/);
     assert.match(landing,/border-top:2px solid #fff/);
     assert.match(landing,/SPEED=42/);
     assert.match(landing,/RESUME_DELAY=2500/);
