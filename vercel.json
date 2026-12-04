@@ -4,6 +4,30 @@
   "framework": null,
   "rewrites": [
     {
+      "source": "/servicos",
+      "destination": "/seo/servicos.html"
+    },
+    {
+      "source": "/servicos/alongamento-f1",
+      "destination": "/seo/servicos/alongamento-f1.html"
+    },
+    {
+      "source": "/servicos/banho-de-gel",
+      "destination": "/seo/servicos/banho-de-gel.html"
+    },
+    {
+      "source": "/servicos/esmaltacao-em-gel",
+      "destination": "/seo/servicos/esmaltacao-em-gel.html"
+    },
+    {
+      "source": "/sobre",
+      "destination": "/seo/sobre.html"
+    },
+    {
+      "source": "/contato",
+      "destination": "/seo/contato.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

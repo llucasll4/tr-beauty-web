@@ -44,7 +44,9 @@ function localServer() {
   const server = http.createServer((req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      let file = path.resolve(root, '.' + pathname);
+      // Match the real explicit static SEO rewrites before SPA fallback.
+      const rewrite=require('../vercel.json').rewrites.find(rule=>rule.source===pathname);
+      let file = path.resolve(root, '.' + (rewrite?.destination||pathname));
       if (!file.startsWith(root + path.sep) && file !== root) {
         res.writeHead(403); res.end(); return;
       }
@@ -372,6 +374,31 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({headless:true});
+    // Public pages must work without JavaScript or Supabase.
+    const seoContext=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:720}});
+    const seoPage=await seoContext.newPage();
+    try{
+      for(const route of require('../scripts/public-seo-pages.cjs').routes){
+        const response=await seoPage.goto(baseUrl+route);
+        assert.equal(response.status(),200);
+        assert.equal(await seoPage.locator('h1').count(),1);
+        assert.equal(await seoPage.locator('link[rel="canonical"]').getAttribute('href'),'https://trbeautyconcept.com.br'+route);
+        assert.equal(await seoPage.locator('script[src]').count(),0);
+        assert.equal(await seoPage.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().getAttribute('href'),'/?agendar=1');
+      }
+      console.log('PASS static-seo-no-javascript');
+    }finally{await seoContext.close();}
+    await testPage(browser,baseUrl,'seo-booking-and-gallery-links',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
+        await page.getByRole('link',{name:'Conheça os procedimentos',exact:true}).click();
+        await page.getByRole('heading',{name:'Serviços de nail design em Diadema',exact:true}).waitFor({state:'visible'});
+        await page.getByRole('link',{name:'Banho de gel',exact:true}).click();
+        await page.getByRole('heading',{name:'Banho de gel em Diadema',exact:true}).waitFor({state:'visible'});
+        await page.getByRole('link',{name:'Consultar serviços e horários',exact:true}).first().click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+        await page.goto(baseUrl+'/?galeria=1');
+        await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
+      });
     await testPage(browser,baseUrl,'guest-desktop', {viewport:{width:1280,height:900}}, async page => {
       await page.getByText('Unhas impecáveis. Um momento só seu.', {exact:true}).waitFor({state:'visible',timeout:25000});
       await page.getByText('Banho de Gel', {exact:true}).first().waitFor({state:'visible'});

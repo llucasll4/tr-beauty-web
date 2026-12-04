@@ -10,6 +10,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.mkdirSync(path.join(tmp,'scripts'));fs.mkdirSync(path.join(tmp,'dist'));
     const script=path.join(tmp,'scripts','prepare-web-release.cjs');
     fs.copyFileSync(path.join(__dirname,'..','scripts','prepare-web-release.cjs'),script);
+    fs.copyFileSync(path.join(__dirname,'..','scripts','public-seo-pages.cjs'),path.join(tmp,'scripts','public-seo-pages.cjs'));
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
@@ -27,6 +28,28 @@ test('release generates index metadata, install manifest and valid PNG dimension
       assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);
     }
     assert.match(fs.readFileSync(path.join(tmp,'dist','robots.txt'),'utf8'),/Sitemap:/);
-    assert.match(fs.readFileSync(path.join(tmp,'dist','sitemap.xml'),'utf8'),/https:\/\/trbeautyconcept\.com\.br\//);
+    const sitemap=fs.readFileSync(path.join(tmp,'dist','sitemap.xml'),'utf8');
+    const {routes}=require('../scripts/public-seo-pages.cjs');
+    const config=require('../vercel.json');
+    assert.equal((sitemap.match(/<loc>/g)||[]).length,7);
+    assert.match(html,/<noscript>[\s\S]*href="\/servicos"/);
+    const titles=new Set(),descriptions=new Set();
+    for(const route of routes){
+      const rewrite=config.rewrites.find(r=>r.source===route);
+      assert.equal(rewrite.destination,'/seo'+route+'.html');
+      assert(config.rewrites.indexOf(rewrite)<config.rewrites.findIndex(r=>r.source==='/(.*)'));
+      const page=fs.readFileSync(path.join(tmp,'dist','seo'+route+'.html'),'utf8');
+      assert(page.includes('<link rel="canonical" href="https://trbeautyconcept.com.br'+route+'">'));
+      assert(sitemap.includes('<loc>https://trbeautyconcept.com.br'+route+'</loc>'));
+      assert.equal((page.match(/<h1>/g)||[]).length,1);
+      assert.equal((page.match(/<title>/g)||[]).length,1);
+      assert.match(page,/href="\/\?agendar=1"/);
+      assert.doesNotMatch(page,/<script\b(?! type="application\/ld\+json")|_expo\/static|aggregateRating|reviewCount|service_role/);
+      const data=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      assert(data['@graph'].some(x=>x['@type']==='NailSalon'));
+      titles.add(page.match(/<title>(.*?)<\/title>/)[1]);
+      descriptions.add(page.match(/name="description" content="([^"]+)"/)[1]);
+    }
+    assert.equal(titles.size,6);assert.equal(descriptions.size,6);
   } finally {fs.rmSync(tmp,{recursive:true,force:true});}
 });

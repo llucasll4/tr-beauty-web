@@ -102,7 +102,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       });
     return () => { active = false; };
   }, [user?.id]);
-  const [bookingView, setBookingView] = useState(!user||initialScreen === 'Booking' && initialServiceId ? 'new' : 'hub');
+  const [bookingView, setBookingView] = useState(!user||initialScreen === 'Booking' ? 'new' : 'hub');
   const [myAppointmentsRefresh, setMyAppointmentsRefresh] = useState(0);
   const [bookingStartStep,setBookingStartStep] = useState(initialServiceId && initialScreen === 'Booking' ? 2 : 1);
   const [adminSection, setAdminSection] = useState('agenda');
@@ -585,7 +585,13 @@ export default function App() {
   const [intent,setIntent]=useState(readBookingIntent);
   const [returnScreen, setReturnScreen] = useState(() => {
     if(readBookingIntent())return 'Booking';
-    try { if (Platform.OS === 'web' && new URLSearchParams(window.location.search).has('inspiration')) return 'Portfolio'; }
+    try {
+      if(Platform.OS==='web'){
+        const params=new URLSearchParams(window.location.search);
+        if(params.get('agendar')==='1')return 'Booking';
+        if(params.get('galeria')==='1'||params.has('inspiration'))return 'Portfolio';
+      }
+    }
     catch {}
     return 'Home';
   });
