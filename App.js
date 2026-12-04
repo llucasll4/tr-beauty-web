@@ -229,7 +229,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         recordGrowth('availability_view');
         if(restoreIntent.current){
           const restored=matchBookingSlot(restoreIntent.current,data,selectedServiceId,selectedDate);
-          restoreIntent.current=null;clearBookingIntent();
+          if(user||!restored){restoreIntent.current=null;clearBookingIntent();}
           if(restored)setSelectedTime(restored);
           else setBookingError('O horário escolhido não está mais disponível. Escolha outro para continuar.');
         }

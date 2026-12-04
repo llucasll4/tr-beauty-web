@@ -32,14 +32,21 @@ do $$declare r text; uid uuid; service uuid; d date; expected timestamptz[]; act
   end loop;
 end$$;
 select set_config('request.jwt.claim.sub','',true);
+-- Inspect grants as the fixture owner: resolving a private schema name as anon
+-- itself requires USAGE, which must remain denied.
+do $$begin
+  if has_schema_privilege('anon','private','USAGE') then raise exception 'private schema exposed';end if;
+  if has_function_privilege('anon','private.booking_slots_core(uuid,date,boolean)','EXECUTE') then raise exception 'core executable';end if;
+  if has_table_privilege('anon','private.public_slots_quota','SELECT,UPDATE,INSERT,DELETE') then raise exception 'quota exposed';end if;
+end$$;
 set local role anon;
 do $$declare d date:=(now() at time zone 'America/Sao_Paulo')::date; s uuid:='00000000-0000-4000-8000-000000000060';begin
   perform public.public_available_slots(s,d);
   begin perform public.available_slots(s,d);raise exception 'anonymous private RPC allowed';exception when insufficient_privilege then null;end;
   begin perform public.public_available_slots(s,d+30);raise exception 'horizon bypassed';exception when invalid_parameter_value then null;end;
   begin perform public.book_appointment(s,now()+interval '1 day');raise exception 'anonymous booking allowed';exception when insufficient_privilege then null;end;
-  if has_function_privilege('anon','private.booking_slots_core(uuid,date,boolean)','EXECUTE') then raise exception 'core executable';end if;
-  if has_table_privilege('anon','private.public_slots_quota','SELECT,UPDATE,INSERT,DELETE') then raise exception 'quota exposed';end if;
+  begin perform private.booking_slots_core(s,d,true);raise exception 'direct core call allowed';exception when insufficient_privilege then null;end;
+  begin perform count(*) from private.public_slots_quota;raise exception 'quota readable';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
 update private.public_slots_quota set used=120,minute_start=date_trunc('minute',clock_timestamp())+interval '1 minute';

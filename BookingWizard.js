@@ -397,7 +397,7 @@ export default function BookingWizard({
     </ScrollView>
 
     {step===2&&<View style={s.footer}>
-      <TouchableOpacity accessibilityRole="button" disabled={!canReview}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={user?'Avançar':'Entrar e continuar'} disabled={!canReview}
         onPress={goToReview} style={[s.primaryButton,!canReview&&s.disabled]}>
         <Text style={s.primaryText}>{user?'Avançar':'Entrar e continuar'}</Text>
         <Ionicons name="arrow-forward-outline" size={18} color={C.white}/>

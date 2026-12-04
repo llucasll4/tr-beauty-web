@@ -408,6 +408,14 @@ async function main() {
         await page.getByRole('button',{name:'Não permitir análise',exact:true}).click();
         await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel'}).click();
+        const nextDay=await page.evaluate(()=>{
+          const f=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+          const parts=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
+          const today=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+          for(let i=1;i<=7;i++){const d=new Date(today.getTime()+i*86400000);if(d.getUTCDay()>=2&&d.getUTCDay()<=6){const m=d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long',year:'numeric'});return {day:d.getUTCDate(),month:m.charAt(0).toUpperCase()+m.slice(1),next:d.getUTCMonth()!==today.getUTCMonth()};}}
+        });
+        if(nextDay.next)await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
+        await page.getByRole('button',{name:'Dia '+nextDay.day+' de '+nextDay.month,exact:true}).click();
         await page.getByRole('button',{name:'20:00',exact:true}).click();
         await page.getByRole('button',{name:'Entrar e continuar',exact:true}).click();
         await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
@@ -434,6 +442,14 @@ async function main() {
         });
         await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Alongamento',exact:true}).click();
+        const nextDay=await page.evaluate(()=>{
+          const f=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+          const parts=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
+          const today=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+          for(let i=1;i<=7;i++){const d=new Date(today.getTime()+i*86400000);if(d.getUTCDay()>=2&&d.getUTCDay()<=6){const m=d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long',year:'numeric'});return {day:d.getUTCDate(),month:m.charAt(0).toUpperCase()+m.slice(1),next:d.getUTCMonth()!==today.getUTCMonth()};}}
+        });
+        if(nextDay.next)await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
+        await page.getByRole('button',{name:'Dia '+nextDay.day+' de '+nextDay.month,exact:true}).click();
         await page.getByRole('button',{name:'20:00',exact:true}).click();
         await page.getByRole('button',{name:'Entrar e continuar',exact:true}).click();
         await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
@@ -456,6 +472,14 @@ async function main() {
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).click();
+        const nextDay=await page.evaluate(()=>{
+          const f=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+          const parts=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
+          const today=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+          for(let i=1;i<=7;i++){const d=new Date(today.getTime()+i*86400000);if(d.getUTCDay()>=2&&d.getUTCDay()<=6){const m=d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long',year:'numeric'});return {day:d.getUTCDate(),month:m.charAt(0).toUpperCase()+m.slice(1),next:d.getUTCMonth()!==today.getUTCMonth()};}}
+        });
+        if(nextDay.next)await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
+        await page.getByRole('button',{name:'Dia '+nextDay.day+' de '+nextDay.month,exact:true}).click();
         await page.getByRole('button',{name:'20:00',exact:true}).click();
         await page.getByRole('button',{name:'Entrar e continuar',exact:true}).click();
         await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
