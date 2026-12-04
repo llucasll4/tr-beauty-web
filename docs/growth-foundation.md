@@ -21,3 +21,10 @@ Use first-party, purpose-limited optional measurement; no raw URL/referrer/query
 - Set maintenance intervals only with professional-confirmed service-specific cadence. Existing settings remain unchanged.
 - Collect authentic, consented testimonials; do not publish private reviews.
 - Validate local SEO and Search Console access; no claims about indexation without measurement.
+
+## 1B — image variants (staged, not applied)
+- Additive `image_variants` JSONB on portfolio rows; public select and existing admin-only write RLS are unchanged. Migration lives under `supabase/pending` until approval and DB CI pass. Apply migration before deploying frontend because queries include the new column. Record the actual applied migration version afterward and update the test path.
+- Admin > Portfólio > Otimizar fotos antigas processes at most six posts sequentially. Existing source paths remain unchanged, new WebP variants are written to unique paths. Browser fallback to original on missing variant, no upscaling. New uploads keep the existing master optimization and attempt derivatives; unsupported encoders do not block publication.
+- Thumb 320 px / target 50 KB; feed 768 px / target 180 KB; detail 1600 px / target 400 KB. Targets are best effort; smaller master reused, and full visual review required. No production originals processed yet; use an authorized studio admin session after publication. Actual aggregate transfer savings to be measured, not assumed.
+- Replacing/deleting a post cleans up associated variants using current metadata. Ambiguous network/database failures during legacy backfill can leave unreferenced derived files; do not delete potentially referenced files automatically. Audit orphan variants separately after retry. The 250-row catalog cap and cursor pagination remain later work.
+- Analytics ingestion and consent UI remain a distinct 1C increment. No visitor tracking enabled.
