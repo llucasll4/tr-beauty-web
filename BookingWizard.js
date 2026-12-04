@@ -157,7 +157,7 @@ export default function BookingWizard({
   }
   const mainTitle=step===1?'Serviços':step===2?'Agendamento':
     step===3?'Confirmar agendamento':'';
-  const canReview=!!selectedTime&&!slotsLoading&&!!service;
+  const canReview=!!selectedTime&&!slotsLoading&&!!service&&slots.some(slot=>slot.starts_at===selectedTime);
   const canSubmit=!!user&&!!selectedTime&&!!service&&!pointsUnavailable&&!saving;
   const pickedTime=selectedTime?clock.format(new Date(selectedTime)):null;
   const pickedDate=selectedTime?dateFull.format(new Date(selectedTime)):null;

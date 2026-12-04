@@ -114,7 +114,8 @@ async function mockSupabase(page, role) {
       data = entity === 'get_my_loyalty'
         ? {balance:role==='retention-reward'?350:0,enabled:true,lifetime_points:role==='retention-reward'?350:0}
         : entity === 'growth_funnel_summary' ? {days:request.postDataJSON()?.p_days||7,stages:{home_view:10,booking_started:7,service_selected:5,auth_started:4,auth_completed:3,availability_view:3,slot_selected:2,booking_submitted:2}}
-        : entity === 'available_slots' ? []
+        : entity === 'public_available_slots' ? [{starts_at:request.postDataJSON().p_date+'T23:00:00.000Z'}]
+        : entity === 'available_slots' ? (role==='public-return'?[{starts_at:request.postDataJSON().p_date+'T23:00:00.000Z'}]:[])
         : entity === 'available_reschedule_slots' ? [{
             starts_at:(request.postDataJSON()?.p_date||'2030-03-15')+'T15:00:00.000Z',
           }]
@@ -407,6 +408,8 @@ async function main() {
         await page.getByRole('button',{name:'Não permitir análise',exact:true}).click();
         await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel'}).click();
+        await page.getByRole('button',{name:'20:00',exact:true}).click();
+        await page.getByRole('button',{name:'Entrar e continuar',exact:true}).click();
         await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
         assert.deepEqual(events.map(e=>e.stage),['home_view','booking_started']);
         assert.equal(events[0].visit_id,events[1].visit_id);
@@ -421,6 +424,45 @@ async function main() {
         await page.getByText('20%',{exact:true}).waitFor({state:'visible'});
         await page.getByRole('button',{name:'Últimos 30 dias'}).click();
         await page.getByText('20%',{exact:true}).waitFor({state:'visible'});
+      });
+    await testPage(browser,baseUrl,'public-booking-select-and-auth-return',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
+        let reservations=0,privateReads=0;
+        page.on('request',r=>{
+          if(r.url().includes('/rpc/book_appointment'))reservations++;
+          if(r.url().includes('/rpc/available_slots'))privateReads++;
+        });
+        await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Alongamento',exact:true}).click();
+        await page.getByRole('button',{name:'20:00',exact:true}).click();
+        await page.getByRole('button',{name:'Entrar e continuar',exact:true}).click();
+        await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
+        assert.equal(privateReads,0,'Guest must use public RPC only');
+        assert.equal(reservations,0);
+        const intent=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('tr-booking-intent-v1')));
+        assert.equal(intent.serviceId,testServices[1].id);
+        assert.deepEqual(Object.keys(intent).sort(),['createdAt','date','serviceId','startsAt']);
+        // Simulate successful authentication after a full redirect/reload, using synthetic session only.
+        await page.route('https://example.supabase.co/rest/v1/rpc/available_slots',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{starts_at:intent.startsAt}])}));
+        await page.evaluate(session=>localStorage.setItem('sb-example-auth-token',JSON.stringify(session)),fakeSession('client'));
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByRole('button',{name:'20:00',exact:true}).waitFor({state:'visible'});
+        await page.getByRole('button',{name:'Avançar',exact:true}).click();
+        await page.getByText('Confirmar agendamento',{exact:true}).waitFor({state:'visible'});
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem('tr-booking-intent-v1')),null);
+        assert.equal(reservations,0,'Login and review must not create a reservation');
+      });
+    await testPage(browser,baseUrl,'public-booking-slot-lost-after-auth',
+      {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
+        await page.getByRole('button',{name:'Escolher meu serviço',exact:true}).click();
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).click();
+        await page.getByRole('button',{name:'20:00',exact:true}).click();
+        await page.getByRole('button',{name:'Entrar e continuar',exact:true}).click();
+        await page.getByText('Entre para agendar e acompanhar seus horários').waitFor({state:'visible'});
+        await page.evaluate(session=>localStorage.setItem('sb-example-auth-token',JSON.stringify(session)),fakeSession('client'));
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByText('O horário escolhido não está mais disponível. Escolha outro para continuar.',{exact:true}).waitFor({state:'visible'});
+        assert.equal(await page.getByRole('button',{name:'Avançar',exact:true}).isEnabled(),false);
       });
     await testPage(browser,baseUrl,'guest-mobile',
       {viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},

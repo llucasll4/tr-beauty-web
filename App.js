@@ -102,7 +102,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       });
     return () => { active = false; };
   }, [user?.id]);
-  const [bookingView, setBookingView] = useState(initialScreen === 'Booking' && initialServiceId ? 'new' : 'hub');
+  const [bookingView, setBookingView] = useState(!user||initialScreen === 'Booking' && initialServiceId ? 'new' : 'hub');
   const [myAppointmentsRefresh, setMyAppointmentsRefresh] = useState(0);
   const [bookingStartStep,setBookingStartStep] = useState(initialServiceId && initialScreen === 'Booking' ? 2 : 1);
   const [adminSection, setAdminSection] = useState('agenda');
@@ -204,7 +204,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   useEffect(() => {
     if (servicesLoading||serviceError)return;
     if (!selectedServiceId || !activeServices.some(s => s.id === selectedServiceId)) {
-      if(restoreIntent.current){restoreIntent.current=null;clearBookingIntent();setBookingStartStep(1);}
+      if(restoreIntent.current){restoreIntent.current=null;clearBookingIntent();setBookingStartStep(1);setBookingView('hub');}
       setSelectedServiceId(activeServices[0]?.id || null);
     }
   }, [services, selectedServiceId,servicesLoading,serviceError]);
@@ -540,7 +540,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
           accessibilityRole="button" accessibilityLabel={user ? 'Reservas' : 'Agendar'}
           accessibilityState={{selected:currentScreen==='Booking'}}
           aria-current={currentScreen==='Booking' ? 'page' : undefined}
-          onPress={() => { setCurrentScreen('Booking'); if (user) { setBookingView('hub'); setBookingSuccess(''); } }}>
+          onPress={() => { setBookingView(user?'hub':'new'); if(!user)setBookingStartStep(1);setBookingSuccess('');setCurrentScreen('Booking'); }}>
           <Ionicons name={currentScreen === 'Booking' ? 'calendar' : 'calendar-outline'} size={24} color={currentScreen === 'Booking' ? homeColors.brown : colors.muted} />
           <Text style={[styles.navText, currentScreen === 'Booking' && styles.navTextActive]}>{user ? 'Reservas' : 'Agendar'}</Text>
         </TouchableOpacity>}
