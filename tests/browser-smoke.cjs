@@ -398,7 +398,9 @@ async function main() {
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.goto(baseUrl);
-        await page.getByRole('heading',{name:'Unhas impecáveis. Um cuidado feito para você.'}).waitFor({state:'visible'});
+        await page.locator('.editorial-conversion').getByText('Um cuidado feito para você.',{exact:true}).waitFor({state:'visible'});
+        assert.equal(await page.locator('.editorial-conversion').innerText(),'Consulte horários disponíveis\nUm cuidado feito para você.');
+        assert.equal(await page.getByRole('heading',{level:1,name:'Um cuidado só seu.'}).count(),1);
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
         await portrait.waitFor({state:'visible'});
@@ -436,7 +438,7 @@ async function main() {
         await page.waitForFunction(()=>document.querySelector('.editorial-hero img')?.naturalWidth===1600);
         const geometry=await page.evaluate(()=>{
           const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};
-          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),copy:rect('.editorial-conversion'),headline:rect('.editorial-conversion h1'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
+          return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,stage:rect('.editorial-stage'),header:rect('.editorial-header'),hero:rect('.editorial-hero'),photo:rect('.editorial-hero img'),cta:rect('.editorial-cta'),copy:rect('.editorial-conversion'),tagline:rect('.editorial-no-account'),headerPosition:getComputedStyle(document.querySelector('.editorial-header')).position,objectFit:getComputedStyle(document.querySelector('.editorial-hero img')).objectFit};
         });
         assert(geometry.scrollWidth<=viewport.width,'No horizontal overflow');
         assert(Math.abs(geometry.hero.w-viewport.width)<=1,'Hero spans the entire viewport');
@@ -448,7 +450,7 @@ async function main() {
           assert(geometry.cta.y>=geometry.header.bottom,'CTA below navigation');
           assert(geometry.copy.y>=geometry.header.bottom,'Commercial copy does not overlap the menu');
           assert(geometry.copy.bottom<=viewport.height,'All conversion content is visible in the first fold');
-          assert(geometry.headline.y>=0&&geometry.headline.bottom<=viewport.height,'Headline visible above fold');
+          assert(geometry.tagline.y>=geometry.cta.bottom&&geometry.tagline.bottom<=viewport.height,'Small tagline below CTA and above fold');
           assert(Math.abs(geometry.photo.w-geometry.hero.w)<=1&&Math.abs(geometry.photo.h-geometry.hero.h)<=1,'Banner fills stage without side margins');
           assert(await page.locator('.editorial-hero img').evaluate(img=>img.naturalWidth===1600&&img.naturalHeight===750),'Original landscape aspect ratio preserved');
         }
