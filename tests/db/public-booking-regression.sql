@@ -11,7 +11,7 @@ select 'client',s.id,d::date,slot.starts_at from public.services s cross join ge
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000099',true);
 insert into old_slots
 select 'admin',s.id,d::date,slot.starts_at from public.services s cross join generate_series((now() at time zone 'America/Sao_Paulo')::date::timestamp,((now() at time zone 'America/Sao_Paulo')::date+7)::timestamp,interval '1 day') d cross join lateral public.available_slots(s.id,d::date) slot;
-\ir ../../supabase/pending/public_booking_availability.sql
+\ir ../../supabase/migrations/20261204145659_public_booking_availability.sql
 do $$declare r text; uid uuid; service uuid; d date; expected timestamptz[]; actual timestamptz[];begin
   foreach r in array array['client','admin'] loop
     uid:=case when r='admin' then '00000000-0000-4000-8000-000000000099'::uuid else '00000000-0000-4000-8000-000000000001'::uuid end;
