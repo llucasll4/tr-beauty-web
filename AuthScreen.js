@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import {
   ActivityIndicator,
+  Image,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -320,11 +321,7 @@ export default function AuthScreen({
       >
         {/* LOGOTIPO */}
         <View style={s.logo}>
-          <Ionicons
-            name="sparkles-outline"
-            size={30}
-            color={C.mocha}
-          />
+          <Image source={{uri:"/tr-icon-v2-192.png"}} style={{width:64,height:64,borderRadius:16}} resizeMode="contain" accessibilityLabel="TR Beauty Nail Design"/>
         </View>
 
         <Text style={s.title}>
