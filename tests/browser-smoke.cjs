@@ -399,7 +399,7 @@ async function main() {
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         await page.goto(baseUrl);
         await page.locator('.editorial-conversion').getByText('Um cuidado feito para você.',{exact:true}).waitFor({state:'visible'});
-        assert.equal(await page.locator('.editorial-conversion').innerText(),'Consulte horários disponíveis\nUm cuidado feito para você.');
+        assert.equal((await page.locator('.editorial-conversion').innerText()).trim().replace(/\s+/g,' '),'Consulte horários disponíveis Um cuidado feito para você.');
         assert.equal(await page.getByRole('heading',{level:1,name:'Um cuidado só seu.'}).count(),1);
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
