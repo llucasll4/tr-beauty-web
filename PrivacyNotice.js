@@ -34,7 +34,7 @@ export default function PrivacyNotice({visible=false,onClose=()=>{}}){
           <Section title="1. Dados utilizados">
             Nome, e-mail, telefone/WhatsApp, informações da conta, serviços
             contratados e agendamentos, preferências de atendimento, histórico
-            e TR Points. Pedidos de lista de espera e avaliações privadas de atendimentos são opcionais e usados para organizar a agenda e melhorar os serviços. Aniversário e fotos são opcionais, conforme a função usada.
+            e TR Points. Pedidos de lista de espera e avaliações privadas de atendimentos são opcionais e usados para organizar a agenda e melhorar os serviços. A publicação da nota e do comentário no site é opcional e exige autorização separada da cliente e aprovação do estúdio. A apresentação é sem o nome da conta ou dados da reserva; não inclua dados pessoais no comentário. A retirada da autorização ou a exclusão da avaliação remove o depoimento do site nas próximas consultas, mas cópias feitas por terceiros podem permanecer. Aniversário e fotos são opcionais, conforme a função usada.
             Também podem existir registros técnicos necessários para autenticação,
             prevenção de fraudes e funcionamento do sistema.
           </Section>

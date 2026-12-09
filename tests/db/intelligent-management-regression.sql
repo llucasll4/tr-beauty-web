@@ -101,3 +101,56 @@ do $$begin
  if not exists(select 1 from public.notifications where profile_id='00000000-0000-4000-8000-000000000001') then raise exception 'wrong recipient';end if;
  if (select count(*) from public.appointments)<>4 then raise exception 'waitlist created a booking';end if;
 end$$;
+
+-- Publication consent regression: old reviews remain private; only own explicit opt-in + admin approval publishes.
+\ir ../../supabase/migrations/20261209131808_public_review_publication.sql
+set role anon;
+do $$begin
+ if exists(select 1 from public.studio_testimonials) then raise exception 'old review published'; end if;
+ if has_table_privilege('anon','public.review_publication_requests','SELECT') then raise exception 'consent records exposed'; end if;
+ if has_table_privilege('anon','public.appointment_reviews','SELECT') then raise exception 'private reviews exposed'; end if;
+end$$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $$begin
+ begin
+  insert into public.review_publication_requests(appointment_id) values('00000000-0000-4000-8000-000000000011');
+  raise exception 'consent on another customer review allowed';
+ exception when insufficient_privilege then null;end;
+end$$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+insert into public.review_publication_requests(appointment_id) values('00000000-0000-4000-8000-000000000011');
+do $$begin
+ update public.review_publication_requests set approved=true;
+ if exists(select 1 from public.studio_testimonials) then raise exception 'customer self-approved';end if;
+end$$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+update public.review_publication_requests set approved=true;
+reset role;
+set role anon;
+do $$begin
+ if (select count(*) from public.studio_testimonials where quote='Teste' and rating=5)<>1 then raise exception 'approved testimonial missing'; end if;
+end$$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+delete from public.review_publication_requests where appointment_id='00000000-0000-4000-8000-000000000011';
+reset role;
+set role anon;
+do $$begin if exists(select 1 from public.studio_testimonials) then raise exception 'withdrawn review still public';end if;end$$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+insert into public.review_publication_requests(appointment_id) values('00000000-0000-4000-8000-000000000011');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+update public.review_publication_requests set approved=true;
+update public.review_publication_requests set approved=false;
+do $$begin if exists(select 1 from public.studio_testimonials) then raise exception 'unpublished review still public';end if;end$$;
+update public.review_publication_requests set approved=true;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+delete from public.appointment_reviews where appointment_id='00000000-0000-4000-8000-000000000011';
+reset role;
+do $$begin
+ if exists(select 1 from public.studio_testimonials) or exists(select 1 from public.review_publication_requests) then raise exception 'deleted review retained';end if;
+end$$;

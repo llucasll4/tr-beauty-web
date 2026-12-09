@@ -189,6 +189,8 @@ async function mockSupabase(page, role) {
     } else {
       switch (entity) {
         case 'services': data = testServices; break;
+        case 'studio_testimonials': data = []; break;
+        case 'review_publication_requests': data = []; break;
         case 'vip_settings': data = accept.includes('vnd.pgrst.object')?{silver_points:500,gold_points:1000}:[{silver_points:500,gold_points:1000}]; break;
         case 'business_hours': data = [2,3,4,5,6].map(weekday => ({weekday,enabled:true})); break;
         case 'profiles':
@@ -417,7 +419,7 @@ async function main() {
         await page.goto(baseUrl);
         await page.locator('.editorial-conversion').getByText('Um cuidado feito para você.',{exact:true}).waitFor({state:'visible'});
         assert.equal((await page.locator('.editorial-conversion').innerText()).trim().replace(/\s+/g,' '),'Consulte horários disponíveis Um cuidado feito para você.');
-        assert.equal(await page.getByRole('heading',{level:1,name:'Um cuidado só seu.'}).count(),1);
+        assert.equal(await page.getByRole('heading',{level:1,name:'Nail design em Diadema'}).count(),1);
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
         await portrait.waitFor({state:'visible'});
@@ -442,10 +444,10 @@ async function main() {
         await page.locator('#endereco').waitFor({state:'visible'});
         assert.equal(new URL(page.url()).hash,'#endereco');
         await page.goto(baseUrl);
-        await page.getByRole('link',{name:'Consultar horários disponíveis',exact:true}).click();
+        await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(baseUrl);
-        await page.getByRole('link',{name:'Conhecer nossos trabalhos',exact:true}).click();
+        await page.getByRole('link',{name:'Ver galeria',exact:true}).click();
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
     // The public first fold must adapt to wide and short desktop browsers.
@@ -578,7 +580,7 @@ async function main() {
         const still=await scroll();await page.waitForTimeout(800);assert.equal(await scroll(),still);
         const experience=page.locator('#experiencia');
         await experience.scrollIntoViewIfNeeded();
-        assert(await experience.getByRole('heading',{name:'Seu tempo. Seu estilo. Seu cuidado.'}).isVisible());
+        assert(await experience.getByRole('heading',{name:'Conheça o studio. Atendimento individual.'}).isVisible());
         const position=await page.evaluate(()=>({section:document.querySelector('#public-portfolio').getBoundingClientRect().bottom,experience:document.querySelector('#experiencia').getBoundingClientRect().top,columns:getComputedStyle(document.querySelector('.experience-inner')).gridTemplateColumns,overflow:document.documentElement.scrollWidth>innerWidth}));
         assert(Math.abs(position.section-position.experience)<=1,'Experience immediately below gallery');
         assert.equal(position.overflow,false);
@@ -592,14 +594,15 @@ async function main() {
         assert.equal(g.overflow,false);
         assert.equal(g.columns.trim().split(/\s+/).length,viewport.width>=760?2:1);
         const gel=care.locator('details').nth(1);
+        await gel.locator('.catalog-price').getByText(/R\$\s*120,00.*90 min/).waitFor({state:'visible'});
         assert.equal(await gel.evaluate(e=>e.open),false);
         await gel.locator('summary').click();
         assert.equal(await gel.evaluate(e=>e.open),true);
+        await gel.locator('.care-menu-options').getByText(/R\$\s*120,00.*90 min/).waitFor({state:'visible'});
         await gel.getByRole('link',{name:'Ver valores e horários no app',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(baseUrl);
-        await page.locator('#experiencia').getByRole('link',{name:'Escolha seu horário',exact:true}).click();
-        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
+        assert.equal(await page.locator('#experiencia a[href="/app?agendar=1"]').count(),0,'Redundant experience CTA removed');
         await page.goto(baseUrl);
         await page.locator('#nossos-servicos').getByRole('link',{name:'Consultar valores e horários',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
@@ -621,6 +624,15 @@ async function main() {
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
+    await testPage(browser,baseUrl,'public-consented-testimonials',{viewport:{width:390,height:844},reducedMotion:'reduce'},async page=>{
+      await page.route('https://example.supabase.co/rest/v1/studio_testimonials?*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{rating:5,quote:'Comentário autorizado de teste <script>'}])}));
+      await page.goto(baseUrl);
+      await page.locator('#nossa-profissional').scrollIntoViewIfNeeded();
+      const reviews=page.locator('#avaliacoes');
+      await reviews.getByText('Comentário autorizado de teste <script>',{exact:true}).waitFor({state:'visible'});
+      assert.equal(await reviews.locator('script').count(),0,'Review is plain text, never HTML');
+      assert.equal(await reviews.getByText('Cliente do Studio',{exact:true}).count(),1);
+    });
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
       await testPage(browser,baseUrl,'studio-reviews-empty-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         await page.goto(baseUrl);
