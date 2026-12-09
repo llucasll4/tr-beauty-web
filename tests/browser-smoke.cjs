@@ -189,6 +189,8 @@ async function mockSupabase(page, role) {
     } else {
       switch (entity) {
         case 'services': data = testServices; break;
+        case 'studio_testimonials': data = []; break;
+        case 'review_publication_requests': data = []; break;
         case 'vip_settings': data = accept.includes('vnd.pgrst.object')?{silver_points:500,gold_points:1000}:[{silver_points:500,gold_points:1000}]; break;
         case 'business_hours': data = [2,3,4,5,6].map(weekday => ({weekday,enabled:true})); break;
         case 'profiles':
@@ -442,7 +444,7 @@ async function main() {
         await page.locator('#endereco').waitFor({state:'visible'});
         assert.equal(new URL(page.url()).hash,'#endereco');
         await page.goto(baseUrl);
-        await page.getByRole('link',{name:'Consultar horários disponíveis',exact:true}).click();
+        await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Conhecer nossos trabalhos',exact:true}).click();
@@ -622,6 +624,15 @@ async function main() {
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
       });
     }
+    await testPage(browser,baseUrl,'public-consented-testimonials',{viewport:{width:390,height:844},reducedMotion:'reduce'},async page=>{
+      await page.route('https://example.supabase.co/rest/v1/studio_testimonials?*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{rating:5,quote:'Comentário autorizado de teste <script>'}])}));
+      await page.goto(baseUrl);
+      await page.locator('#nossa-profissional').scrollIntoViewIfNeeded();
+      const reviews=page.locator('#avaliacoes');
+      await reviews.getByText('Comentário autorizado de teste <script>',{exact:true}).waitFor({state:'visible'});
+      assert.equal(await reviews.locator('script').count(),0,'Review is plain text, never HTML');
+      assert.equal(await reviews.getByText('Cliente do Studio',{exact:true}).count(),1);
+    });
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
       await testPage(browser,baseUrl,'studio-reviews-empty-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         await page.goto(baseUrl);
