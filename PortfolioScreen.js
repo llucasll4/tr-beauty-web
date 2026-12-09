@@ -680,8 +680,8 @@ function SocialPortfolio({photos,loading,error,refresh,services,onBook,userId,on
       {action(photo,saved.includes(photo.id)?'bookmark':'bookmark-outline',saved.includes(photo.id)?'Remover dos favoritos':'Salvar nos favoritos',()=>toggleReaction(photo,'save'),saved.includes(photo.id))}
       {action(photo,'share-social-outline','Compartilhar inspiração',()=>sharePost(photo))}
       <View style={{flex:1}}/>
-      {!!onBook && <TouchableOpacity accessibilityRole="button" style={social.book} onPress={()=>book(photo)}>
-        <Ionicons name="calendar-outline" size={16} color={C.white}/><Text style={social.bookText}>Agendar</Text>
+      {!!onBook && <TouchableOpacity accessibilityRole="button" accessibilityLabel={services.some(s=>s.id===photo.service_id)?`Agendar ${nameOf(photo.service_id)}`:"Consultar serviços disponíveis"} style={social.book} onPress={()=>book(photo)}>
+        <Ionicons name="calendar-outline" size={16} color={C.white}/><Text style={social.bookText}>{services.some(s=>s.id===photo.service_id)?"Agendar":"Ver serviços"}</Text>
       </TouchableOpacity>}
     </View>
     <Text style={social.studio}>{countOf(photo)} {countOf(photo)===1?'curtida':'curtidas'}</Text>
