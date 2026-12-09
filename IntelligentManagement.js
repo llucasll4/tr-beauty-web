@@ -69,6 +69,88 @@ export function ClientWaitlist({userId,onBook}){
    </>}
  </View>;
 }
+
+function PublicReviewConsent({appointmentId}){
+ const [request,setRequest]=useState(null),[loading,setLoading]=useState(true),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[available,setAvailable]=useState(false);
+ const lock=useRef(false);
+ const load=useCallback(async()=>{
+   setLoading(true);setError('');
+   try{
+     const {data,error:e}=await supabase.from('review_publication_requests').select('approved').eq('appointment_id',appointmentId).maybeSingle();
+     if(e)throw e;
+     setRequest(data||null);setAvailable(true);
+   }catch{setAvailable(false);setError('Não foi possível consultar a autorização de publicação.');}
+   finally{setLoading(false);}
+ },[appointmentId]);
+ useEffect(()=>{load();},[load]);
+ async function authorize(){
+   if(!confirm){setConfirm(true);return;}
+   if(lock.current||loading||!available||request)return;
+   lock.current=true;setBusy(true);setError('');
+   try{
+     const {error:e}=await supabase.from('review_publication_requests').insert({appointment_id:appointmentId});
+     if(e)throw e;
+     setRequest({approved:false});setConfirm(false);
+   }catch{setError('Não foi possível autorizar. Atualize e tente novamente.');}
+   finally{lock.current=false;setBusy(false);}
+ }
+ async function withdraw(){
+   if(lock.current)return;lock.current=true;setBusy(true);setError('');
+   try{
+     const {data,error:e}=await supabase.from('review_publication_requests').delete().eq('appointment_id',appointmentId).select('appointment_id').maybeSingle();
+     if(e||!data)throw e||Error();
+     setRequest(null);setConfirm(false);
+   }catch{setError('Não foi possível retirar a autorização. Atualize e tente novamente.');}
+   finally{lock.current=false;setBusy(false);}
+ }
+ return <View style={s.subcard}>
+   <Text style={s.heading}>Depoimento no site (opcional)</Text>
+   <Text style={s.muted}>Sua avaliação é privada por padrão. Você pode autorizar separadamente a exibição pública da nota e do comentário, como Cliente do Studio, sem seu nome, telefone ou dados da reserva. Não autorize se o comentário contém dados pessoais. A autorização pode ser retirada a qualquer momento; cópias feitas por terceiros podem permanecer.</Text>
+   {loading?<ActivityIndicator color={C.mocha}/>:available?(request?<><Text style={s.muted}>{request.approved?'Publicado no site.':'Autorização registrada. Aguardando aprovação do estúdio.'}</Text><Button label="Retirar autorização de publicação" onPress={withdraw} disabled={busy}/></>:<>
+     {confirm&&<Text style={s.body}>Ao confirmar, você autoriza a publicação pública da nota e do comentário exatamente como escreveu, após aprovação do estúdio. Não é necessário autorizar para usar o aplicativo.</Text>}
+     <Button label={confirm?'Confirmar autorização de publicação':'Autorizar publicação do depoimento'} onPress={authorize} disabled={busy}/>
+     {confirm&&<Button label="Manter avaliação privada" onPress={()=>setConfirm(false)} disabled={busy}/>}
+   </>):null}
+   {!!error&&<><Notice error={error}/><Button label="Atualizar autorização" onPress={load} disabled={busy||loading}/></>}
+ </View>;
+}
+function AdminReviewPublication(){
+ const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(null),[confirm,setConfirm]=useState(null),[error,setError]=useState('');
+ const lock=useRef(false);
+ const load=useCallback(async()=>{
+   setLoading(true);setError('');setConfirm(null);
+   try{
+     const {data,error:e}=await supabase.from('review_publication_requests').select('appointment_id,approved,consented_at,appointment_reviews(rating,comment)').order('consented_at',{ascending:false}).limit(100);
+     if(e)throw e;setRows(data||[]);
+   }catch{setRows([]);setError('Não foi possível carregar as autorizações de publicação.');}
+   finally{setLoading(false);}
+ },[]);
+ useEffect(()=>{load();},[load]);
+ async function moderate(row,approved){
+   if(approved&&confirm!==row.appointment_id){setConfirm(row.appointment_id);return;}
+   if(lock.current)return;lock.current=true;setBusy(row.appointment_id);setError('');
+   try{
+     const {data,error:e}=await supabase.from('review_publication_requests').update({approved}).eq('appointment_id',row.appointment_id).select('approved').maybeSingle();
+     if(e||!data)throw e||Error();setRows(old=>old.map(r=>r.appointment_id===row.appointment_id?{...r,approved:data.approved}:r));setConfirm(null);
+   }catch{setError('Não foi possível atualizar a publicação. A cliente pode ter retirado a autorização.');}
+   finally{lock.current=false;setBusy(null);}
+ }
+ return <View style={s.card}>
+   <Text style={s.title}>Depoimentos autorizados</Text>
+   <Text style={s.muted}>Apenas avaliações com autorização expressa da autora. Confira o comentário e não publique se houver nome, telefone, endereço ou outros dados pessoais. O conteúdo será exibido como Cliente do Studio, sem dados da reserva. Não publique avaliações fictícias.</Text>
+   {loading&&<ActivityIndicator color={C.mocha}/>}
+   {!loading&&!rows.length&&!error&&<Text style={s.muted}>Nenhuma autorização de publicação recebida.</Text>}
+   {rows.map(row=>{const review=Array.isArray(row.appointment_reviews)?row.appointment_reviews[0]:row.appointment_reviews;return <View style={s.subcard} key={row.appointment_id}>
+     <Text style={s.heading}>{review?.rating}/5 · {row.approved?'Publicado':'Aguardando aprovação'}</Text>
+     <Text style={s.body}>{review?.comment||'Comentário indisponível'}</Text>
+     <Text style={s.muted}>Autorização: {dateLabel(row.consented_at)}</Text>
+     {!row.approved&&confirm===row.appointment_id&&<Text style={s.muted}>Confirme que leu o texto e que ele não contém dados pessoais.</Text>}
+     <Button label={row.approved?'Remover do site':confirm===row.appointment_id?'Confirmar publicação no site':'Aprovar publicação'} onPress={()=>moderate(row,!row.approved)} disabled={!!busy||!review?.comment}/>
+   </View>;})}
+   <Notice error={error}/><Button label="Atualizar depoimentos autorizados" onPress={load} disabled={loading||!!busy}/>
+ </View>;
+}
+
 export function ClientReview({appointmentId}){
  const [open,setOpen]=useState(false),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
  const [existing,setExisting]=useState(null),[rating,setRating]=useState(0),[comment,setComment]=useState(''),[error,setError]=useState(''),[message,setMessage]=useState(''),[confirm,setConfirm]=useState(false);
@@ -96,10 +178,11 @@ export function ClientReview({appointmentId}){
    <Button label={open?'Fechar avaliação':'Avaliar atendimento'} icon="star-outline" onPress={()=>setOpen(v=>!v)}/>
    {open&&(loading?<ActivityIndicator color={C.mocha}/>:<View style={s.subcard}>
      <Text style={s.heading}>{existing?'Sua avaliação verificada':'Como foi seu atendimento?'}</Text>
-     <Text style={s.muted}>Sua nota e comentário serão vistos apenas por você e pelo estúdio.</Text>
+     <Text style={s.muted}>Sua nota e comentário ficam privados, a menos que você autorize separadamente a publicação.</Text>
      <View style={s.stars}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} accessibilityRole="button" accessibilityLabel={n+' estrela(s)'} accessibilityState={{selected:rating===n}} disabled={!!existing||busy} onPress={()=>setRating(n)} style={{minWidth:42,minHeight:44,alignItems:'center',justifyContent:'center'}}><Ionicons name={n<=rating?'star':'star-outline'} color={C.mocha} size={25}/></TouchableOpacity>)}</View>
      {existing?<Text style={s.muted}>{existing.comment||'Sem comentário.'}</Text>:<TextInput accessibilityLabel="Comentário da avaliação" placeholder="Conte como foi (opcional)" multiline maxLength={500} editable={!busy} value={comment} onChangeText={setComment} style={s.input}/>}
      {existing?<Button label={confirm?'Confirmar exclusão da avaliação':'Excluir minha avaliação'} disabled={busy} onPress={remove}/>:<Button label="Enviar avaliação" primary disabled={busy||!!error||rating<1} onPress={save}/>}
+     {existing?.comment?.trim()&&<PublicReviewConsent appointmentId={appointmentId}/>}
      {!!error&&<Button label="Atualizar avaliação" onPress={load} disabled={busy}/>}
      <Notice {...{error,message}}/>
    </View>)}
@@ -163,7 +246,7 @@ export default function AdminIntelligentManagement({onBack}){
    </View>
    <View style={s.card}>
      <Text style={s.title}>Avaliações verificadas</Text>
-     <Text style={s.muted}>Últimas 100 avaliações de atendimentos concluídos. Comentários privados, sem publicação externa.</Text>
+     <Text style={s.muted}>Últimas 100 avaliações de atendimentos concluídos. Privadas por padrão; somente as autorizações explícitas aparecem abaixo para aprovação.</Text>
      {!loading&&!reviews.length&&<Text style={s.muted}>As avaliações aparecerão após as clientes avaliarem seus atendimentos.</Text>}
      {reviews.map(row=><View style={s.subcard} key={row.appointment_id}>
        <Text style={s.heading}>{nameOf(row.appointments,'services','Atendimento')} · {row.rating}/5</Text>
@@ -171,6 +254,7 @@ export default function AdminIntelligentManagement({onBack}){
        {!!row.comment&&<Text style={s.body}>{row.comment}</Text>}
      </View>)}
    </View>
+   <AdminReviewPublication/>
    <Button label="Voltar às configurações" onPress={onBack}/>
  </View>;
 }
