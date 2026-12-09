@@ -23,7 +23,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="\/app" aria-label="Abrir meu perfil e aplicativo"/);
     assert.match(landing,/href="\/app\?agendar=1"/);
     assert.match(landing,/href="\/app\?galeria=1"/);
-    assert.match(landing,/<h1>Um cuidado só seu\.<\/h1>/);
+    assert.match(landing,/<h1>Nail design em Diadema<\/h1>/);
     assert.equal((landing.match(/<h1>/g)||[]).length,1);
     assert.match(landing,/<img src="\/studio\/thalita-banner-1600\.webp" width="1600" height="750"/);
     assert.match(landing,/<div class="editorial-stage"><header class="editorial-header">/);
@@ -35,7 +35,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/href="#contato">Contato/);
     assert.match(landing,/id="endereco"/);
     assert.ok(landing.includes('<a class="editorial-brand" href="/" aria-label="TR Beauty Concept, início"><b>TR BEAUTY</b><span>NAIL DESIGN</span></a>'));
-    assert.ok(landing.includes('<a class="studio-footer-brand" href="/" aria-label="TR Beauty Concept, início"><b>TR BEAUTY</b><span>CONCEPT</span></a>'));
+    assert.ok(landing.includes('<a class="studio-footer-brand" href="/" aria-label="TR Beauty Concept, início"><b>TR BEAUTY</b><span>NAIL DESIGN</span></a>'));
     const footer=landing.slice(landing.indexOf('<section class="studio-address"'),landing.indexOf('</footer>')+9);
     assert.match(footer,/<h2 id="address-title">ENDEREÇO<\/h2>/);
     assert.match(footer,/<footer class="studio-footer" id="contato"/);
@@ -86,8 +86,10 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.doesNotMatch(landing,/Escolha seu próximo cuidado/);
     assert.match(landing,/requestAnimationFrame\(frame\)/);
     assert.match(landing,/id="experiencia"/);
-    assert.match(landing,/Seu tempo\. Seu estilo\.<br><em>Seu cuidado\.<\/em>/);
-    assert.match(landing,/class="experience-cta" href="\/app\?agendar=1"/);
+    assert.match(landing,/Conheça o studio\.<br><em>Atendimento individual\.<\/em>/);
+    assert.doesNotMatch(landing,/<a class="experience-cta"/);
+    assert.match(landing,/rest\/v1\/services/);
+    assert.match(landing,/Quarta, sexta e sábado: das 08h/);
     assert.match(landing,/rest\/v1\/portfolio_photos/);
     const portrait=fs.readFileSync(path.join(tmp,'dist','studio','thalita-banner-1600.webp'));
     assert.equal(portrait.toString('ascii',0,4),'RIFF');
@@ -103,7 +105,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.doesNotMatch(landing,/<script[^>]*src=|_expo\/static|service_role/);
     assert.match(html,/name="robots" content="noindex,follow"/);
     assert.match(html,/lang="pt-BR"/);
-    assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/social-cover-v2\.png"/);
+    assert.match(html,/property="og:image" content="https:\/\/trbeautyconcept\.com\.br\/studio\/thalita-banner-1600\.webp"/);
     assert.match(html,/rel="manifest" href="\/manifest\.webmanifest"/);
     assert.match(html,/<script src="\/_expo\/main.js" defer>/);
     assert.match(html,/"@type":"NailSalon"/);
@@ -119,10 +121,10 @@ test('release generates index metadata, install manifest and valid PNG dimension
       assert.deepEqual(icon,fs.readFileSync(path.join(tmp,'dist','tr-icon-'+n+'.png')));
     }
     for(const page of [html,landing]){
-      assert.ok(page.includes('property="og:image" content="https://trbeautyconcept.com.br/social-cover-v2.png"'));
-      assert.ok(page.includes('property="og:image:width" content="512"'));
-      assert.ok(page.includes('property="og:image:height" content="512"'));
-      assert.ok(page.includes('name="twitter:image" content="https://trbeautyconcept.com.br/social-cover-v2.png"'));
+      assert.ok(page.includes('property="og:image" content="https://trbeautyconcept.com.br/studio/thalita-banner-1600.webp"'));
+      assert.ok(page.includes('property="og:image:width" content="1600"'));
+      assert.ok(page.includes('property="og:image:height" content="750"'));
+      assert.ok(page.includes('name="twitter:image" content="https://trbeautyconcept.com.br/studio/thalita-banner-1600.webp"'));
       assert.doesNotMatch(page,/Monograma TR Beauty Concept/);
     }
     for(const cover of ['social-cover.png','social-cover-v2.png']) assert.deepEqual(fs.readFileSync(path.join(tmp,'dist',cover)),fs.readFileSync(path.join(tmp,'dist','tr-icon-v2-512.png')));
