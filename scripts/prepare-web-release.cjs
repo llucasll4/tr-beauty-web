@@ -29,20 +29,20 @@ const tags=[
   '<meta property="og:title" content="'+title+'">',
   '<meta property="og:description" content="'+description+'">',
   '<meta property="og:url" content="'+domain+'/">',
-  '<meta property="og:image" content="'+domain+'/social-cover-v2.png">',
-  '<meta property="og:image:width" content="512">',
-  '<meta property="og:image:height" content="512">',
-  '<meta property="og:image:alt" content="Logo TR Beauty Nail Design">',
+  '<meta property="og:image" content="'+domain+'/studio/thalita-banner-1600.webp">',
+  '<meta property="og:image:width" content="1600">',
+  '<meta property="og:image:height" content="750">',
+  '<meta property="og:image:alt" content="Thalita Rebeca · TR Beauty Nail Design">',
   '<meta name="twitter:card" content="summary_large_image">',
   '<meta name="twitter:title" content="'+title+'">',
   '<meta name="twitter:description" content="'+description+'">',
-  '<meta name="twitter:image" content="'+domain+'/social-cover-v2.png">',
+  '<meta name="twitter:image" content="'+domain+'/studio/thalita-banner-1600.webp">',
   '<link rel="manifest" href="/manifest.webmanifest">',
   '<link rel="icon" type="image/png" sizes="192x192" href="/tr-icon-v2-192.png">',
   '<link rel="apple-touch-icon" href="/tr-icon-v2-192.png">',
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-title" content="TR Beauty">',
-  '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'NailSalon',name:'TR Beauty Concept',url:domain+'/',image:domain+'/social-cover-v2.png',telephone:'+55 11 94690-1167',address:{'@type':'PostalAddress',streetAddress:'Rua Santa Cruz, 537',addressLocality:'Diadema',addressRegion:'SP',addressCountry:'BR'},sameAs:['https://www.instagram.com/__thalitanaildesign/']})+'</script>'
+  '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'NailSalon',name:'TR Beauty Concept',url:domain+'/',image:domain+'/studio/thalita-banner-1600.webp',telephone:'+55 11 94690-1167',address:{'@type':'PostalAddress',streetAddress:'Rua Santa Cruz, 537',addressLocality:'Diadema',addressRegion:'SP',addressCountry:'BR'},sameAs:['https://www.instagram.com/__thalitanaildesign/']})+'</script>'
 ].join('\n');
 html=html.replace(/<\/head>/i,tags+'\n</head>');
 // Human-readable fallback for browsers without JS. Real crawlable public destinations.
