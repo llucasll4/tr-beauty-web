@@ -52,6 +52,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.doesNotMatch(landing,/href="\/(?:servicos|sobre|contato)(?:[\/#"])/);
     assert.match(landing,/id="public-portfolio"/);
     assert.equal((landing.match(/<div class="portfolio-slide" data-original=/g)||[]).length,6,'Six real portfolio images in initial HTML');
+    assert.equal((landing.match(/<a class="portfolio-inspiration" href="\/app\?galeria=1"/g)||[]).length,6,'Snapshot links fall back to the public gallery');
     assert.doesNotMatch(landing,/<div class="portfolio-placeholder">/);
     assert.match(landing,/works\/variants\/d95f78f4-a68b-4ac6-83d1-47a1823cabfd\/feed\.webp/);
     assert.match(landing,/aria-label="Foto anterior"/);
