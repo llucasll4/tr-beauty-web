@@ -72,7 +72,9 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(privacy,/<h1>Aviso de Privacidade<\/h1>/);
     assert.match(privacy,/Análise opcional de navegação/);
     assert.match(privacy,/Fotografias e portfólio/);
-    assert.doesNotMatch(landing,/<article class="review-entry"|aggregateRating|reviewCount|★/);
+    assert.doesNotMatch(landing,/<article class="review-entry"|aggregateRating|reviewCount/);
+    assert.match(landing,/rest\/v1\/studio_testimonials/);
+    assert.doesNotMatch(landing,/rest\/v1\/appointment_reviews|rest\/v1\/review_publication_requests/);
     assert(landing.indexOf('id="nossos-servicos"')<landing.indexOf('id="nossa-profissional"'));
     assert.match(landing,/Cuidado feito<br>por quem <em>ama\.<\/em>/);
     assert.match(landing,/<h3 class="artist-name">Thalita Rebeca<span/);
