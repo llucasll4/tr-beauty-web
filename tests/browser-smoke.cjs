@@ -847,6 +847,23 @@ async function main() {
         await page.getByText('Início',{exact:true}).last().click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
       });
+    await testPage(browser,baseUrl,'public-photo-to-linked-booking',
+      {viewport:{width:390,height:844},reducedMotion:'reduce',testRole:'gallery'},async page=>{
+        await page.goto(baseUrl);
+        const rail=page.locator('#public-portfolio .portfolio-rail');
+        await rail.scrollIntoViewIfNeeded();
+        const link=rail.getByRole('link',{name:'Ver inspiração: Inspiração teste 1',exact:true});
+        await link.waitFor({state:'visible'});
+        assert.equal(await link.getAttribute('href'),'/app?inspiration=00000000-0000-4000-8000-000000000500');
+        let bookings=0;page.on('request',r=>{if(r.url().includes('/rpc/book_appointment'))bookings++;});
+        await link.click();
+        await page.getByText('Inspiração TR Beauty',{exact:true}).waitFor({state:'visible'});
+        const availability=page.waitForRequest(r=>/\/rpc\/(?:public_)?available_slots/.test(r.url())&&r.postDataJSON()?.p_service_id===testServices[0].id);
+        await page.getByRole('button',{name:'Agendar Banho de Gel',exact:true}).last().click();
+        await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
+        await availability;
+        assert.equal(bookings,0,'Selecting an inspiration does not create a reservation');
+      });
     await testPage(browser,baseUrl,'gallery-progressive-images',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true,testRole:'gallery'},
       async page=>{
