@@ -447,7 +447,7 @@ async function main() {
         await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
         await page.goto(baseUrl);
-        await page.getByRole('link',{name:'Conhecer nossos trabalhos',exact:true}).click();
+        await page.getByRole('link',{name:'Ver galeria',exact:true}).click();
         await page.getByRole('button',{name:'Explorar',exact:true}).waitFor({state:'visible'});
       });
     // The public first fold must adapt to wide and short desktop browsers.
