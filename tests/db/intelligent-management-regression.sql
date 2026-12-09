@@ -103,7 +103,7 @@ do $$begin
 end$$;
 
 -- Publication consent regression: old reviews remain private; only own explicit opt-in + admin approval publishes.
-\ir ../../supabase/pending/public_review_publication.sql
+\ir ../../supabase/migrations/20261209131808_public_review_publication.sql
 set role anon;
 do $$begin
  if exists(select 1 from public.studio_testimonials) then raise exception 'old review published'; end if;
