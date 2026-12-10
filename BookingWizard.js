@@ -301,13 +301,13 @@ export default function BookingWizard({
               {cell&&<TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={'Dia '+cell.day+' de '+monthName(calendarMonth)}
-                accessibilityState={{disabled:!cell.enabled,selected:selectedDate===cell.key}}
+                accessibilityState={{disabled:!cell.enabled,selected:cell.enabled&&selectedDate===cell.key}}
                 disabled={!cell.enabled}
                 onPress={()=>{setSelectedTime(null);setSelectedDate(cell.key);onClearError();}}
-                style={[s.dayCircle,selectedDate===cell.key&&s.daySelected]}>
+                style={[s.dayCircle,!cell.enabled&&s.dayInactive,cell.enabled&&selectedDate===cell.key&&s.daySelected]}>
                 <Text style={[s.dayLabel,
                   !cell.enabled&&s.dayDisabled,
-                  selectedDate===cell.key&&s.dayLabelSelected]}>{cell.day}</Text>
+                  cell.enabled&&selectedDate===cell.key&&s.dayLabelSelected]}>{cell.day}</Text>
               </TouchableOpacity>}
             </View>)}
           </View>
@@ -466,7 +466,8 @@ const s=StyleSheet.create({
   dayCircle:{height:35,width:35,borderRadius:18,justifyContent:'center',alignItems:'center'},
   daySelected:{backgroundColor:C.mocha},
   dayLabel:{fontSize:13,fontWeight:'500',color:C.ink},
-  dayDisabled:{color:'#C9C0B8'},
+  dayInactive:{backgroundColor:'#F6F2EE'},
+  dayDisabled:{color:'#BEB2A8'},
   dayLabelSelected:{color:C.white,fontWeight:'700'},
   timeGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},
   timeChip:{width:'31.6%',minHeight:44,borderRadius:12,
