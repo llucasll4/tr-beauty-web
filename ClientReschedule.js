@@ -108,14 +108,14 @@ export default function ClientReschedule({appointment,onClose,onSuccess}){
         </View>)}
         {cells.map((cell,i)=><View key={cell?.key||'empty'+i} style={s.day}>
           {cell&&<TouchableOpacity
-            style={[s.dayTouch,date===cell.key&&s.dayActive]}
+            style={[s.dayTouch,!cell.enabled&&s.dayInactive,cell.enabled&&date===cell.key&&s.dayActive]}
             accessibilityRole="button"
             accessibilityLabel={'Reagendar para dia '+cell.day+' de '+monthLabel(month)}
             accessibilityState={{selected:date===cell.key,disabled:!cell.enabled}}
             disabled={!cell.enabled||saving}
             onPress={()=>{setDate(cell.key);setError('');}}>
             <Text style={[s.dayText,!cell.enabled&&s.dayDisabled,
-              date===cell.key&&s.dayTextActive]}>{cell.day}</Text>
+              cell.enabled&&date===cell.key&&s.dayTextActive]}>{cell.day}</Text>
           </TouchableOpacity>}
         </View>)}
       </View>
@@ -182,7 +182,8 @@ const s=StyleSheet.create({
     borderRadius:22},
   dayActive:{backgroundColor:C.mocha},
   dayText:{color:C.ink,fontSize:13},
-  dayDisabled:{color:C.border},
+  dayInactive:{backgroundColor:'#F6F2EE'},
+  dayDisabled:{color:'#BEB2A8'},
   dayTextActive:{color:C.white,fontWeight:'700'},
   wd:{fontSize:11,color:C.muted},
   section:{color:C.ink,fontSize:14,fontWeight:'700',marginTop:3},

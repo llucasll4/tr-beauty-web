@@ -41,6 +41,12 @@ export const initialBookableDate = () => futureDates().find(({ key }) => {
   const weekday = new Date(`${key}T12:00:00Z`).getUTCDay();
   return weekday >= 2 && weekday <= 6;
 })?.key || (localDateKey(new Date()) < STUDIO_OPENING_DATE ? STUDIO_OPENING_DATE : localDateKey(new Date()));
+// Default to the published studio schedule, including for anonymous visitors.
+export const DEFAULT_OPEN_WEEKDAYS = new Set([2, 3, 4, 5, 6]);
+export function isOpenWeekday(key, openWeekdays = null) {
+  const weekday = new Date(key+'T12:00:00Z').getUTCDay();
+  return (openWeekdays || DEFAULT_OPEN_WEEKDAYS).has(weekday);
+}
 export function buildCalendar(monthKey, allowedDateKeys, openWeekdays = null) {
   const [year, month] = monthKey.split('-').map(Number);
   const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
@@ -49,8 +55,8 @@ export function buildCalendar(monthKey, allowedDateKeys, openWeekdays = null) {
   const cells = Array.from({ length: firstColumn }, () => null);
   for (let day = 1; day <= daysInMonth; day++) {
     const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-    cells.push({ key, day, enabled: key >= STUDIO_OPENING_DATE && allowedDateKeys.has(key) && (!openWeekdays || openWeekdays.has(weekday)) });
+    const closed = !isOpenWeekday(key, openWeekdays);
+    cells.push({ key, day, closed, enabled: key >= STUDIO_OPENING_DATE && allowedDateKeys.has(key) && !closed });
   }
   while (cells.length % 7) cells.push(null);
   return cells;

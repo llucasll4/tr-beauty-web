@@ -796,6 +796,12 @@ async function main() {
         const opening=page.getByRole('button',{name:'Dia 1 de Janeiro de 2027',exact:true});
         await opening.waitFor({state:'visible'});
         assert.equal(await opening.isEnabled(),true);
+        for(const day of [3,4,10,11]){
+          const closed=page.getByRole('button',{name:'Dia '+day+' de Janeiro de 2027',exact:true});
+          assert.equal(await closed.isEnabled(),false,'Sunday/Monday is disabled for guests');
+          assert.equal(await closed.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(246, 242, 238)');
+        }
+        assert.equal(await page.getByRole('button',{name:'Dia 5 de Janeiro de 2027',exact:true}).isEnabled(),true);
         assert.equal(await page.getByRole('button',{name:'Mês anterior',exact:true}).isEnabled(),false);
         await page.getByRole('button',{name:'20:00',exact:true}).waitFor({state:'visible'});
         assert(dates.length>0&&dates.every(date=>date>='2027-01-01'),'No pre-opening date requested');
@@ -1124,8 +1130,8 @@ async function main() {
         await page.getByText('Serviços concluídos',{exact:true}).waitFor({state:'visible'});
         let bookings=0;
         page.on('request',r=>{if(r.url().includes('/rpc/book_appointment'))bookings++;});
-        await page.getByRole('button',{name:'Usar TR Points para agendar um serviço'}).click();
         const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[0].id);
+        await page.getByRole('button',{name:'Usar TR Points para agendar um serviço'}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel'}).click();
         await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
         await availability;
