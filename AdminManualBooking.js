@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
+import { STUDIO_OPENING_DATE } from './utils/calendar';
 
 const C = {
   ink:'#30231E', brown:'#402816', mocha:'#7A655B', muted:'#756B65',
@@ -28,6 +29,7 @@ function dateKey(date) {
   const p=Object.fromEntries(dateParts.formatToParts(date).map(x=>[x.type,x.value]));
   return p.year+'-'+p.month+'-'+p.day;
 }
+function firstBookingDate(){const today=dateKey(new Date());return today<STUDIO_OPENING_DATE?STUDIO_OPENING_DATE:today;}
 function validDate(value) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
   const d=new Date(value+'T12:00:00Z');
@@ -76,8 +78,8 @@ export default function AdminManualBooking({
   const [clientsError,setClientsError]=useState('');
   const activeServices=useMemo(()=>services.filter(s=>s.active),[services]);
   const [serviceId,setServiceId]=useState(null);
-  const [day,setDay]=useState(()=>dateKey(new Date()));
-  const [calendarMonth,setCalendarMonth]=useState(()=>dateKey(new Date()).slice(0,7));
+  const [day,setDay]=useState(firstBookingDate);
+  const [calendarMonth,setCalendarMonth]=useState(()=>firstBookingDate().slice(0,7));
   const [openWeekdays,setOpenWeekdays]=useState(()=>new Set([2,3,4,5,6]));
   const [slots,setSlots]=useState([]);
   const [slot,setSlot]=useState(null);
@@ -90,9 +92,9 @@ export default function AdminManualBooking({
   const [done,setDone]=useState(null);
   const [confirmClose,setConfirmClose]=useState(false);
 
-  const today=useMemo(()=>dateKey(new Date()),[]);
+  const today=useMemo(firstBookingDate,[]);
   const maxDay=useMemo(()=>{
-    const d=new Date(today+'T12:00:00Z');
+    const d=new Date(dateKey(new Date())+'T12:00:00Z');
     d.setUTCDate(d.getUTCDate()+89);
     return d.toISOString().slice(0,10);
   },[today]);
@@ -114,7 +116,7 @@ export default function AdminManualBooking({
     return()=>{active=false;};
   },[visible]);
   useEffect(()=>{
-    if(openWeekdays.has(new Date(day+'T12:00:00Z').getUTCDay()))return;
+    if(day>=today&&openWeekdays.has(new Date(day+'T12:00:00Z').getUTCDay()))return;
     const start=new Date(today+'T12:00:00Z');
     for(let i=0;i<90;i++){
       const candidate=new Date(start.getTime()+i*86400000);
@@ -168,7 +170,7 @@ export default function AdminManualBooking({
     setStep(0);
     setSearch('');setClientQuery('');
     setSelectedClient(null);setServiceId(null);setSlot(null);
-    const current=dateKey(new Date());
+    const current=firstBookingDate();
     setDay(current);setCalendarMonth(current.slice(0,7));
     setNotes('');setSaveError('');
   }
