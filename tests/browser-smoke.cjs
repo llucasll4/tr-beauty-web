@@ -827,7 +827,9 @@ async function main() {
         await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
         const feb=page.getByRole('button',{name:'Dia 27 de Fevereiro de 2027',exact:true});
         assert.equal(await feb.isEnabled(),true);
+        const febAvailability=page.waitForResponse(r=>r.url().includes('/rpc/public_available_slots')&&r.request().postDataJSON()?.p_date==='2027-02-27'&&r.ok());
         await feb.click();
+        await febAvailability;
         await page.waitForFunction(()=>document.body.innerText.includes('Fevereiro de 2027'));
         await page.getByRole('button',{name:'20:00',exact:true}).waitFor({state:'visible'});
         assert(dates.includes('2027-02-27'),'February availability requested');
