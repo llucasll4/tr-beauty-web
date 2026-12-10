@@ -15,6 +15,14 @@ test('release generates index metadata, install manifest and valid PNG dimension
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-1600.webp'),path.join(tmp,'assets','public','thalita-banner-1600.webp'));
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-banner-hq.avif'),path.join(tmp,'assets','public','thalita-banner-hq.avif'));
     fs.copyFileSync(path.join(__dirname,'..','assets','public','thalita-rebeca-918.avif'),path.join(tmp,'assets','public','thalita-rebeca-918.avif'));
+    const screenshots=Array.from({length:4},(_,i)=>'google-review-'+(i+1)+'.webp');
+    const reviewDir=path.join(__dirname,'..','assets','public','reviews');
+    fs.mkdirSync(path.join(tmp,'assets','public','reviews'),{recursive:true});
+    for(const name of screenshots){
+      const source=path.join(reviewDir,name);
+      assert(fs.existsSync(source),'Missing original Google screenshot '+name);
+      fs.copyFileSync(source,path.join(tmp,'assets','public','reviews',name));
+    }
     const index=path.join(tmp,'dist','index.html');
     fs.writeFileSync(index,'<!DOCTYPE html><html lang="en"><head><title>Old</title></head><body><div id="root"></div><script src="/_expo/main.js" defer></script></body></html>');
     execFileSync(process.execPath,[script]);
@@ -67,12 +75,16 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/id="nossos-servicos"/);
     assert.match(landing,/id="nossa-profissional"/);
     assert.match(landing,/id="avaliacoes"/);
-    assert.match(landing,/<a href="#avaliacoes">Avaliações<\/a>/);
+    assert.doesNotMatch(landing,/<a href="#avaliacoes">Avaliações<\/a>/);
     assert.doesNotMatch(landing,/Cada atendimento tem uma história/);
-    assert.equal((landing.match(/<article class="review-entry">/g)||[]).length,4);
-    for(const name of ['Karine','Giovanna','Beatriz','Karina'])assert(landing.includes('<p class="review-author">'+name+'</p>'));
-    assert.equal((landing.match(/<p class="review-source">Google<\/p>/g)||[]).length,4);
-    assert.equal((landing.match(/aria-label="5 de 5 estrelas">★★★★★/g)||[]).length,4);
+    assert.equal((landing.match(/<article class="review-entry screenshot-review">/g)||[]).length,4);
+    for(const name of screenshots){
+      const source=fs.readFileSync(path.join(reviewDir,name));
+      assert.equal(source.toString('ascii',0,4),'RIFF');
+      assert.equal(source.toString('ascii',8,12),'WEBP');
+      assert.deepEqual(fs.readFileSync(path.join(tmp,'dist','studio','reviews',name)),source);
+      assert(landing.includes('src="/studio/reviews/'+name+'"'));
+    }
     assert.match(landing,/id="duvidas"/);
     assert.match(landing,/href="\/privacidade\.html">Aviso de Privacidade/);
     const privacy=fs.readFileSync(path.join(tmp,'dist','privacidade.html'),'utf8');
