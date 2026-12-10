@@ -124,7 +124,7 @@ export default function AdminManualBooking({
     }
   },[day,today,maxDay,openWeekdays]);
   const selectedService=activeServices.find(s=>s.id===serviceId);
-  const dayValid=validDate(day)&&day>=today&&day<=maxDay;
+  const dayValid=validDate(day)&&day>=today&&day<=maxDay&&openWeekdays.has(new Date(day+'T12:00:00Z').getUTCDay());
 
   const loadClients=useCallback(async()=>{
     setClientsLoading(true);setClientsError('');
@@ -353,16 +353,16 @@ export default function AdminManualBooking({
                     <View key={cell?.key||'blank-'+index} style={s.dayCell}>
                       {cell&&<TouchableOpacity accessibilityRole="button"
                         accessibilityLabel={'Dia '+cell.day+' de '+monthName(calendarMonth)}
-                        accessibilityState={{disabled:!cell.enabled,selected:day===cell.key}}
+                        accessibilityState={{disabled:!cell.enabled,selected:cell.enabled&&day===cell.key}}
                         disabled={!cell.enabled}
                         onPress={()=>{
                           setDay(cell.key);
                           setSlot(null);
                           setSaveError('');
                         }}
-                        style={[s.dayCircle,day===cell.key&&s.daySelected]}>
+                        style={[s.dayCircle,!cell.enabled&&s.dayInactive,cell.enabled&&day===cell.key&&s.daySelected]}>
                         <Text style={[s.dayLabel,!cell.enabled&&s.dayDisabled,
-                          day===cell.key&&s.dayLabelSelected]}>{cell.day}</Text>
+                          cell.enabled&&day===cell.key&&s.dayLabelSelected]}>{cell.day}</Text>
                       </TouchableOpacity>}
                     </View>)}
                 </View>
@@ -544,7 +544,8 @@ const s=StyleSheet.create({
   dayCircle:{width:35,height:35,borderRadius:18,alignItems:'center',justifyContent:'center'},
   daySelected:{backgroundColor:C.brown},
   dayLabel:{fontSize:13,fontWeight:'500',color:C.ink},
-  dayDisabled:{color:'#C9C0B8'},
+  dayInactive:{backgroundColor:'#F6F2EE'},
+  dayDisabled:{color:'#BEB2A8'},
   dayLabelSelected:{color:C.white,fontWeight:'700'},
   chosenDateRow:{flexDirection:'row',alignItems:'center',gap:8,
     paddingHorizontal:6,marginBottom:19},
