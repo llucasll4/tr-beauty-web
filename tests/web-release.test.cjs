@@ -86,6 +86,10 @@ test('release generates index metadata, install manifest and valid PNG dimension
       assert(landing.includes('src="/studio/reviews/'+name+'"'));
     }
     assert.match(landing,/id="duvidas"/);
+    const policyCopy=["Como funcionam o cancelamento e o reagendamento?","Imprevistos acontecem, e tudo bem! Para reagendar ou cancelar, avise com pelo menos 24 horas de antecedência, direto na aba Reservas da sua conta ou pelo WhatsApp. Assim conseguimos oferecer o horário para outra cliente.","Em caso de cancelamento com menos de 24 horas ou ausência sem aviso, um novo agendamento ou reagendamento só será confirmado mediante o pagamento de um sinal de 50% do valor do serviço.","Atrasos de até 15 minutos são tolerados. Acima disso, o atendimento pode ser reduzido ou reagendado, conforme a agenda do dia.","Se acontecer algo urgente, fale com a gente pelo WhatsApp, que buscamos a melhor solução."];
+    const settings=fs.readFileSync(path.join(__dirname,'..','ClientSettings.js'),'utf8');
+    for(const paragraph of policyCopy){assert(landing.includes(paragraph),'Missing landing cancellation policy text');assert(settings.includes(paragraph),'Missing app cancellation policy text');}
+    assert(!landing.includes('Como altero meu agendamento?'),'Old cancellation FAQ replaced');
     assert.match(landing,/href="\/privacidade\.html">Aviso de Privacidade/);
     const privacy=fs.readFileSync(path.join(tmp,'dist','privacidade.html'),'utf8');
     assert.match(privacy,/<h1>Aviso de Privacidade<\/h1>/);
