@@ -56,3 +56,53 @@ do $$declare v jsonb;begin
 end$$;
 reset role;
 select 'PASS studio opening, preserved existing booking, and rent allocation';
+
+-- Run the new horizon regression only after the historical finance fixtures.
+\ir ../../supabase/pending/two_month_booking_window.sql
+do $$declare
+ d date := (now() at time zone 'America/Sao_Paulo')::date;
+ first_day date := greatest(d,date '2027-01-01');
+ last_day date := (date_trunc('month',first_day::timestamp)+interval '2 months'-interval '1 day')::date;
+ second_month date := (date_trunc('month',first_day::timestamp)+interval '1 month')::date;
+ sample_day date;
+ outside_day date := last_day+1;
+ s uuid := '00000000-0000-4000-8000-000000000060';
+ c uuid := '00000000-0000-4000-8000-000000000001';
+ a uuid;
+begin
+ select max(x::date) into sample_day from generate_series(second_month::timestamp,last_day::timestamp,interval '1 day') x
+ where extract(dow from x) between 2 and 6;
+ if not exists(select 1 from private.booking_slots_core(s,sample_day,false)) then raise exception 'Second month missing client slots';end if;
+ if not exists(select 1 from private.booking_slots_core(s,sample_day,true)) then raise exception 'Second month missing admin slots';end if;
+ if not exists(select 1 from public.public_available_slots(s,sample_day)) then raise exception 'Second month missing public slots';end if;
+ begin
+  perform public.public_available_slots(s,outside_day);
+  raise exception 'Public horizon exceeded';
+ exception when invalid_parameter_value then null;end;
+ begin
+  perform private.booking_slots_core(s,outside_day,true);
+  raise exception 'Admin horizon exceeded';
+ exception when invalid_parameter_value then null;end;
+ insert into public.appointments(client_id,service_id,starts_at,ends_at,status,price_at_booking)
+ values(c,s,(sample_day+time '10:00') at time zone 'America/Sao_Paulo',(sample_day+time '11:00') at time zone 'America/Sao_Paulo','confirmed',60) returning id into a;
+ perform set_config('request.jwt.claim.sub',c::text,true);
+ if not exists(select 1 from public.available_reschedule_slots(a,sample_day)) then raise exception 'Rescheduling second month missing';end if;
+ begin
+  perform public.available_reschedule_slots(a,outside_day);
+  raise exception 'Reschedule horizon exceeded';
+ exception when invalid_parameter_value then null;end;
+ begin
+  insert into public.appointments(client_id,service_id,starts_at,ends_at,status,price_at_booking)
+  values(c,s,(outside_day+time '10:00') at time zone 'America/Sao_Paulo',(outside_day+time '11:00') at time zone 'America/Sao_Paulo','pending',60);
+  raise exception 'Direct insert exceeded horizon';
+ exception when check_violation then
+  if sqlerrm not like '%dois meses%' then raise;end if;
+ end;
+ begin
+  update public.appointments set starts_at=(outside_day+time '10:00') at time zone 'America/Sao_Paulo' where id=a;
+  raise exception 'Direct change exceeded horizon';
+ exception when check_violation then
+  if sqlerrm not like '%dois meses%' then raise;end if;
+ end;
+end$$;
+select 'PASS two-month booking window, public, admin and rescheduling';
