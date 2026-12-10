@@ -14,6 +14,7 @@ import ClientMaintenanceSuggestion from './ClientMaintenanceSuggestion';
 import ClientCampaignCard from './ClientCampaignCard';
 import GrowthConsent from './GrowthConsent';
 import {recordGrowth} from './growthAnalytics';
+import {localDateKey,STUDIO_OPENING_DATE} from './utils/calendar';
 
 // Componente estável: não é recriado a cada render de MainApp.
 // O estado e os callbacks continuam no controlador; a Home só apresenta dados.
@@ -81,6 +82,7 @@ export default function HomeScreen({
         </TouchableOpacity>
       </View>
 
+      {!isAdmin&&localDateKey(new Date())<STUDIO_OPENING_DATE&&<View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14,padding:14,borderRadius:14,backgroundColor:'#F2E9E2',borderWidth:1,borderColor:'#DDCDC1'}}><Ionicons name="calendar-outline" size={22} color={colors.mocha}/><Text style={{flex:1,color:homeColors.brown,fontSize:13,lineHeight:19,fontWeight:'600'}}>Agendamentos pelo site somente para atendimentos a partir de 01/01/2027. Reserve seu horário com antecedência!</Text></View>}
       {isAdmin ? (
         <View style={styles.guestCard}>
           <View style={styles.guestCardHeader}>
