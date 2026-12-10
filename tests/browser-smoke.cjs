@@ -484,10 +484,8 @@ async function main() {
           assert.equal(mobile.background,'rgba(0, 0, 0, 0)','No detached beige header');
           assert(geometry.hero.h>=viewport.height*.88&&geometry.hero.h<=viewport.height,'Integrated first fold fills mobile viewport');
           assert(mobile.brand.right<=mobile.profile.left+1,'Logo and profile do not overlap');
-          assert.equal(mobile.links.length,6);
-          assert(mobile.links.every(r=>r.left>=-1&&r.right<=viewport.width+1),'Six menu items fit viewport');
-          const rows=new Set(mobile.links.map(r=>Math.round(r.top)));
-          assert.equal(rows.size,viewport.width<=420?2:1,'Small screens wrap navigation into two rows');
+          assert.equal(mobile.links.length,5);
+          assert(mobile.links.every(r=>r.left>=-1&&r.right<=viewport.width+1&&Math.abs(r.top-mobile.links[0].top)<=1),'Five menu items fit one row');
           assert(Math.abs(mobile.divider)<=1,'Gallery starts directly after cover');
           const nav=page.locator('.editorial-nav');
           await nav.getByLabel('Serviços',{exact:true}).click();
@@ -636,7 +634,7 @@ async function main() {
       await reviews.getByText('Comentário autorizado de teste <script>',{exact:true}).waitFor({state:'visible'});
       assert.equal(await reviews.locator('script').count(),0,'Review is plain text, never HTML');
       assert.equal(await reviews.getByText('Cliente do Studio',{exact:true}).count(),1);
-      assert.equal(await reviews.locator('.review-source').filter({hasText:/^Google$/}).count(),4);
+      assert.equal(await reviews.locator('.screenshot-review img').count(),4);
       assert.equal(await reviews.locator('.review-entry').count(),5,'Keep external and authorized app testimonials together');
       assert.equal(await page.locator('#avaliacoes').count(),1,'No duplicate review section');
       assert.equal(await reviews.locator('.app-testimonials .review-source').innerText(),'Avaliação pelo aplicativo');
@@ -644,16 +642,19 @@ async function main() {
     for(const viewport of [{width:390,height:844},{width:1280,height:720}]){
       await testPage(browser,baseUrl,'studio-google-reviews-'+viewport.width,{viewport,reducedMotion:'reduce'},async page=>{
         await page.goto(baseUrl);
-        await page.locator('.editorial-nav').getByRole('link',{name:'Avaliações',exact:true}).click();
-        assert.equal(new URL(page.url()).hash,'#avaliacoes');
+        assert.equal(await page.locator('.editorial-nav').getByRole('link',{name:'Avaliações',exact:true}).count(),0);
         const reviews=page.locator('#avaliacoes');
-        assert.equal(await reviews.locator('.review-entry').count(),4);
-        for(const name of ['Karine','Giovanna','Beatriz','Karina'])await reviews.getByText(name,{exact:true}).waitFor({state:'visible'});
-        assert.equal(await reviews.locator('.review-source').filter({hasText:/^Google$/}).count(),4);
-        assert.equal(await reviews.locator('[aria-label="5 de 5 estrelas"]').count(),4);
-        assert.equal(await reviews.locator('img').count(),0,'No profile photos republished');
+        await reviews.scrollIntoViewIfNeeded();
+        assert.equal(await reviews.locator('.screenshot-review').count(),4);
+        const dimensions=[[1179,1075],[1179,1263],[1179,595],[1179,560]];
+        for(let i=0;i<4;i++){
+          const img=reviews.locator('.screenshot-review img').nth(i);
+          await img.scrollIntoViewIfNeeded();
+          await page.waitForFunction(index=>{const im=document.querySelectorAll('.screenshot-review img')[index];return im&&im.complete&&im.naturalWidth>0;},i);
+          assert.deepEqual(await img.evaluate(el=>[el.naturalWidth,el.naturalHeight]),dimensions[i]);
+          assert.equal(await reviews.locator('.screenshot-review a').nth(i).getAttribute('href'),'/studio/reviews/google-review-'+(i+1)+'.webp');
+        }
         assert.equal(await reviews.locator('.app-testimonials').count(),0,'No fabricated app testimonials');
-        await reviews.getByText('Thalita é incrível, super cuidadosa e sempre topou minhas ideias ❤️',{exact:true}).waitFor({state:'visible'});
         const faq=page.locator('#duvidas');await faq.scrollIntoViewIfNeeded();
         await faq.getByRole('heading',{name:'Dúvidas frequentes'}).waitFor({state:'visible'});
         await faq.getByText('Preciso criar uma conta para consultar horários?',{exact:true}).click();
@@ -696,7 +697,7 @@ async function main() {
           assert.equal(await nav.locator('details').evaluate(e=>e.open),false);
           await page.waitForFunction(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.top>=-3&&r.top<innerHeight;},slug);
         }
-        for(const [name,id] of [['O Studio','experiencia'],['Especialista','nossa-profissional'],['Avaliações','avaliacoes'],['Endereço','endereco'],['Contato','contato']]){
+        for(const [name,id] of [['O Studio','experiencia'],['Especialista','nossa-profissional'],['Endereço','endereco'],['Contato','contato']]){
           await page.goto(baseUrl);
           await nav.getByRole('link',{name,exact:true}).click();
           assert.equal(new URL(page.url()).pathname,'/');
