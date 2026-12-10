@@ -28,7 +28,7 @@ import BookingWizard from './BookingWizard';
 import {brandColors as colors, homeColors} from './theme/tokens';
 import styles from './appStyles';
 import HomeScreen from './HomeScreen';
-import {futureDates, initialBookableDate, buildCalendar} from './utils/calendar';
+import {futureDates, initialBookableDate, buildCalendar, localDateKey, STUDIO_OPENING_DATE} from './utils/calendar';
 import {readBookingIntent,saveBookingIntent,clearBookingIntent,matchBookingSlot,validateBookingIntent} from './utils/bookingIntent';
 
 import { useClientNotifications } from './hooks/useClientNotifications';
@@ -222,8 +222,8 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       }
     }
   }, [openWeekdays, selectedDate]);
-  const firstCalendarMonth = dates[0].key.slice(0, 7);
-  const lastCalendarMonth = dates[dates.length - 1].key.slice(0, 7);
+  const firstCalendarMonth = (dates[0]?.key||STUDIO_OPENING_DATE).slice(0, 7);
+  const lastCalendarMonth = (dates[dates.length - 1]?.key||STUDIO_OPENING_DATE).slice(0, 7);
   const chosenService = activeServices.find(s => s.id === selectedServiceId);
 
   useEffect(() => {
@@ -241,7 +241,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
     setBookingError('');
     // Do not query booking availability on Home, Profile or Admin.
     setSlotsLoading(false);
-    if (isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate || servicesLoading || !chosenService) return;
+    if (isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate || selectedDate < STUDIO_OPENING_DATE || !futureDates().some(d=>d.key===selectedDate) || servicesLoading || !chosenService) return;
     setSlotsLoading(true);
     const controller=new AbortController();
     // Guests use only the bounded public RPC. Debounce rapid date changes.
@@ -282,6 +282,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   async function confirmBooking() {
     if (!user) return false;
     if (!selectedServiceId || !selectedTime || bookingSaving) return false;
+    if(localDateKey(new Date(selectedTime))<STUDIO_OPENING_DATE){setBookingError('Atendimentos disponíveis a partir de 01/01/2027.');return false;}
     if (paymentMethod==='points' &&
         (!pointsEnabled || pointsLoading || !Number.isInteger(chosenService?.redeem_points) ||
          pointsBalance < chosenService.redeem_points)) {

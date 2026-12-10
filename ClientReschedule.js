@@ -11,14 +11,13 @@ const C={
   muted:'#756B65',border:'#E6DDD5',soft:'#F2ECE6',
   green:'#26734D',red:'#A73F46',
 };
-const NEXT_DATES=futureDates();
 const WEEKDAYS=['S','T','Q','Q','S','S','D'];
 const WD_ALLOWED=new Set([2,3,4,5,6]);
 function weekday(key){return new Date(key+'T12:00:00Z').getUTCDay();}
 function accessibleTime(iso){return brazilClock.format(new Date(iso));}
 
 export default function ClientReschedule({appointment,onClose,onSuccess}){
-  const days=useMemo(()=>NEXT_DATES.filter(d=>WD_ALLOWED.has(weekday(d.key))),[]);
+  const days=useMemo(()=>futureDates().filter(d=>WD_ALLOWED.has(weekday(d.key))),[]);
   const validDays=useMemo(()=>new Set(days.map(d=>d.key)),[days]);
   const [date,setDate]=useState(days[0]?.key||null);
   const [month,setMonth]=useState((days[0]?.key||'').slice(0,7));

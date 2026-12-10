@@ -9,6 +9,7 @@ import { palette } from './theme/tokens';
 import {WaitlistJoin} from './IntelligentManagement';
 import {recordGrowth} from './growthAnalytics';
 import PortfolioImage from './PortfolioImage';
+import {STUDIO_OPENING_DATE,localDateKey} from './utils/calendar';
 import {portfolioImageUrls} from './portfolioImageVariants';
 
 // Mesma linguagem de composição das quatro telas de referência,
@@ -273,6 +274,7 @@ export default function BookingWizard({
           </View>
         </View>}
         <Text style={s.section}>Data</Text>
+        {localDateKey(new Date())<STUDIO_OPENING_DATE&&<Text style={s.muted}>Agenda de inauguração: atendimentos a partir de 01/01/2027, conforme disponibilidade.</Text>}
         <View style={s.calendar}>
           <View style={s.calendarHeader}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mês anterior"
@@ -313,7 +315,7 @@ export default function BookingWizard({
         <Text style={s.section}>Horário</Text>
         {slotsLoading&&<ActivityIndicator color={C.mocha} style={{marginVertical:14}}/>}
         {!slotsLoading&&slots.length===0&&!error&&
-          <View><Text style={s.muted}>Não há horários disponíveis nesta data. Escolha outro dia.</Text>{!!user&&!!selectedDate&&!!service&&<WaitlistJoin key={service.id+'-'+selectedDate} serviceId={service.id} date={selectedDate}/>}</View>}
+          <View><Text style={s.muted}>Não há horários disponíveis nesta data. Escolha outro dia.</Text>{!!user&&!!selectedDate&&!!service&&selectedDate>=STUDIO_OPENING_DATE&&<WaitlistJoin key={service.id+'-'+selectedDate} serviceId={service.id} date={selectedDate}/>}</View>}
         <View style={s.timeGrid}>
           {slots.map(item=>{
             const chosen=selectedTime===item.starts_at;

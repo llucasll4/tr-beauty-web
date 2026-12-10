@@ -2,7 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const lib=import('data:text/javascript;base64,'+fs.readFileSync(path.join(__dirname,'..','utils','bookingIntent.js')).toString('base64'));
+const calendarURL='data:text/javascript;base64,'+fs.readFileSync(path.join(__dirname,'..','utils','calendar.js')).toString('base64');
+const calendar=import(calendarURL);
+const source=fs.readFileSync(path.join(__dirname,'..','utils','bookingIntent.js'),'utf8').replace("'./calendar'",JSON.stringify(calendarURL));
+const lib=import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 test('intent expires, validates service and local date, rechecks slot and lead time',async()=>{
  const {validateBookingIntent,matchBookingSlot}=await lib;
  const now=Date.parse('2030-01-01T12:00:00Z');
@@ -17,4 +20,21 @@ test('intent expires, validates service and local date, rechecks slot and lead t
  assert.equal(matchBookingSlot(intent,slots,'another',intent.date,now),null);
  const near={...intent,startsAt:'2030-01-01T12:44:59Z'};
  assert.equal(matchBookingSlot(near,[{starts_at:near.startsAt}],near.serviceId,near.date,now),null);
+});
+
+test('opening date is authoritative in Sao Paulo, without extending the 30-day horizon',async()=>{
+ const {futureDates,buildCalendar,STUDIO_OPENING_DATE}=await calendar;
+ const {validateBookingIntent}=await lib;
+ const now=new Date('2026-12-09T15:00:00Z');
+ const days=futureDates(now);
+ assert.equal(days[0].key,'2027-01-01');
+ assert.equal(days.at(-1).key,'2027-01-07');
+ assert.equal(futureDates(new Date('2026-11-01T12:00:00Z')).length,0);
+ const cells=buildCalendar('2026-12',new Set(['2026-12-31']));
+ assert.equal(cells.find(c=>c?.key==='2026-12-31').enabled,false);
+ assert.equal(buildCalendar('2027-01',new Set([STUDIO_OPENING_DATE])).find(c=>c?.key===STUDIO_OPENING_DATE).enabled,true);
+ assert.equal(futureDates(new Date('2027-01-02T02:59:59Z'))[0].key,'2027-01-01');
+ const intent={serviceId:'00000000-0000-4000-8000-000000000001',date:'2026-12-31',startsAt:'2027-01-01T02:59:59Z',createdAt:now.getTime()};
+ assert.equal(validateBookingIntent(intent,now.getTime()),null);
+ assert.ok(validateBookingIntent({...intent,date:'2027-01-01',startsAt:'2027-01-01T03:00:00Z'},now.getTime()));
 });

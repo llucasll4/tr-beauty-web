@@ -176,13 +176,13 @@ async function mockSupabase(page, role) {
           }
         : entity === 'p3_financial_snapshot' ? {
             metrics:{estimated_completed:120,registered_for_services:30,
-              unrecorded:90,received_in_period:30,completed_count:1},
+              unrecorded:90,received_in_period:30,rent_reserve:6,after_rent:24,completed_count:1},
             appointments:[{id:'00000000-0000-4000-8000-000000008888',
               service:'Banho de Gel',client:'Cliente Fictícia',
               starts_at:'2026-11-12T16:00:00Z',price:120,registered:30,remaining:90}],
             receipts:[{id:'00000000-0000-4000-8000-000000009999',
               appointment_id:'00000000-0000-4000-8000-000000008888',
-              client:'Cliente Fictícia',service:'Banho de Gel',amount:30,
+              client:'Cliente Fictícia',service:'Banho de Gel',amount:30,rent_reserve:6,after_rent:24,
               method:'pix',received_at:'2026-11-12T17:00:00Z'}],
             appointments_limit:60,receipts_limit:40,
           } : {};
@@ -761,7 +761,7 @@ async function main() {
         const nextDay=await page.evaluate(()=>{
           const f=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
           const parts=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
-          const today=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+          const today=new Date(Math.max(Date.parse(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z'),Date.parse('2027-01-01T12:00:00Z')));
           for(let i=1;i<=7;i++){const d=new Date(today.getTime()+i*86400000);if(d.getUTCDay()>=2&&d.getUTCDay()<=6){const m=d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long',year:'numeric'});return {day:d.getUTCDate(),month:m.charAt(0).toUpperCase()+m.slice(1),next:d.getUTCMonth()!==today.getUTCMonth()};}}
         });
         if(nextDay.next)await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
@@ -783,6 +783,30 @@ async function main() {
         await page.getByRole('button',{name:'Últimos 30 dias'}).click();
         await page.getByText('20%',{exact:true}).waitFor({state:'visible'});
       });
+    await testPage(browser,baseUrl,'opening-calendar-january',
+      {viewport:{width:390,height:844}},async page=>{
+        await page.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
+        await page.goto(new URL('/app?agendar=1',baseUrl).href);
+        const dates=[];
+        page.on('request',r=>{if(r.url().includes('/rpc/public_available_slots'))dates.push(r.postDataJSON().p_date);});
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).click();
+        await page.getByText(/Agenda de inauguração: atendimentos a partir de 01\/01\/2027/).waitFor({state:'visible'});
+        const opening=page.getByRole('button',{name:'Dia 1 de Janeiro de 2027',exact:true});
+        await opening.waitFor({state:'visible'});
+        assert.equal(await opening.isEnabled(),true);
+        assert.equal(await page.getByRole('button',{name:'Mês anterior',exact:true}).isEnabled(),false);
+        await page.getByRole('button',{name:'20:00',exact:true}).waitFor({state:'visible'});
+        assert(dates.length>0&&dates.every(date=>date>='2027-01-01'),'No pre-opening date requested');
+        assert.equal(await page.getByRole('button',{name:'Dia 8 de Janeiro de 2027',exact:true}).isEnabled(),false,'30-day horizon preserved');
+      });
+    await testPage(browser,baseUrl,'admin-rent-allocation',
+      {viewport:{width:390,height:844},testRole:'admin'},async page=>{
+        await page.getByText('Painel Admin 👩‍💻').waitFor({state:'visible',timeout:25000});
+        await page.getByRole('button',{name:'Métricas'}).click();
+        await page.getByText('Aluguel do studio · 20%',{exact:true}).waitFor({state:'visible'});
+        await page.getByText('Disponível após aluguel · 80%',{exact:true}).waitFor({state:'visible'});
+        await page.getByText(/Aluguel \(20%\): R\$\s*6,00 · Restante: R\$\s*24,00/).waitFor({state:'visible'});
+      });
     await testPage(browser,baseUrl,'public-booking-select-and-auth-return',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
         let reservations=0,privateReads=0;
@@ -795,7 +819,7 @@ async function main() {
         const nextDay=await page.evaluate(()=>{
           const f=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
           const parts=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
-          const today=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+          const today=new Date(Math.max(Date.parse(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z'),Date.parse('2027-01-01T12:00:00Z')));
           for(let i=1;i<=7;i++){const d=new Date(today.getTime()+i*86400000);if(d.getUTCDay()>=2&&d.getUTCDay()<=6){const m=d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long',year:'numeric'});return {day:d.getUTCDate(),month:m.charAt(0).toUpperCase()+m.slice(1),next:d.getUTCMonth()!==today.getUTCMonth()};}}
         });
         if(nextDay.next)await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
@@ -825,7 +849,7 @@ async function main() {
         const nextDay=await page.evaluate(()=>{
           const f=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
           const parts=Object.fromEntries(f.formatToParts(new Date()).map(x=>[x.type,x.value]));
-          const today=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');
+          const today=new Date(Math.max(Date.parse(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z'),Date.parse('2027-01-01T12:00:00Z')));
           for(let i=1;i<=7;i++){const d=new Date(today.getTime()+i*86400000);if(d.getUTCDay()>=2&&d.getUTCDay()<=6){const m=d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long',year:'numeric'});return {day:d.getUTCDate(),month:m.charAt(0).toUpperCase()+m.slice(1),next:d.getUTCMonth()!==today.getUTCMonth()};}}
         });
         if(nextDay.next)await page.getByRole('button',{name:'Próximo mês',exact:true}).click();

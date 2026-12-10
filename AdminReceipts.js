@@ -64,7 +64,7 @@ export default function AdminReceipts({year,month,userId}) {
       });
       if(err)throw err;
       if(!result?.metrics||!Array.isArray(result?.appointments)||
-         !Array.isArray(result?.receipts))
+         !Array.isArray(result?.receipts)||result.metrics.rent_reserve==null||result.metrics.after_rent==null)
         throw new Error('Resumo de recebimentos incompleto.');
       setData(result);
     }catch(err){
@@ -153,9 +153,14 @@ export default function AdminReceipts({year,month,userId}) {
           note="Valor estimado pela data do atendimento"/>
         <Stat label="Recebido no período" value={data.metrics.received_in_period}
           note="Somente lançamentos manuais ativos, pela data do recebimento"/>
+        <Stat label="Aluguel do studio · 20%" value={data.metrics.rent_reserve}
+          note="Reserva calculada sobre cada recebimento ativo no período"/>
+        <Stat label="Disponível após aluguel · 80%" value={data.metrics.after_rent}
+          note="Saldo dos recebimentos após a reserva; não é lucro líquido"/>
         <Stat label="Sem registro de recebimento" value={data.metrics.unrecorded}
           note="Saldo dos serviços concluídos no período, não necessariamente inadimplência"/>
       </View>
+      <Text style={s.note}>A reserva de aluguel é apenas um cálculo interno. Não desconta da cliente nem transfere valores; exclui lançamentos anulados e resgates sem recebimento em reais.</Text>
       <Text style={s.hint}>Dos serviços concluídos neste período, {money(data.metrics.registered_for_services)} já têm recebimentos vinculados. O recebimento pode ter ocorrido em outro mês.</Text>
       <Text style={s.section}>Atendimentos concluídos</Text>
       <Text style={s.note}>Confira o pagamento antes de registrar. Valores resgatados com TR Points não exigem recebimento em reais.</Text>
@@ -221,6 +226,7 @@ export default function AdminReceipts({year,month,userId}) {
             <Text style={s.entryTitle}>{money(item.amount)} · {methodLabel(item.method)}</Text>
             <Text style={s.note}>{item.client} · {item.service}</Text>
             <Text style={s.note}>{dateLabel(item.received_at)}</Text>
+            <Text style={s.note}>Aluguel (20%): {money(item.rent_reserve)} · Restante: {money(item.after_rent)}</Text>
           </View>
           <TouchableOpacity accessibilityRole="button"
             accessibilityLabel={'Anular lançamento de '+money(item.amount)}
