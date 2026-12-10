@@ -1130,8 +1130,8 @@ async function main() {
         await page.getByText('Serviços concluídos',{exact:true}).waitFor({state:'visible'});
         let bookings=0;
         page.on('request',r=>{if(r.url().includes('/rpc/book_appointment'))bookings++;});
-        await page.getByRole('button',{name:'Usar TR Points para agendar um serviço'}).click();
         const availability=page.waitForRequest(r=>r.url().includes('/rpc/available_slots')&&r.postDataJSON()?.p_service_id===testServices[0].id);
+        await page.getByRole('button',{name:'Usar TR Points para agendar um serviço'}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel'}).click();
         await page.getByText('Horário',{exact:true}).waitFor({state:'visible'});
         await availability;
