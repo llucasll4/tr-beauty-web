@@ -1,9 +1,11 @@
 // Necessary local state for a booking requested by the visitor; not analytics.
+import {STUDIO_OPENING_DATE} from './calendar';
 const KEY='tr-booking-intent-v1';
 const TTL=30*60*1000;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validateBookingIntent(value,now=Date.now()){
   if(!value||!uuid.test(value.serviceId||'')||!/^\d{4}-\d{2}-\d{2}$/.test(value.date||'')||!Number.isFinite(value.createdAt)||value.createdAt>now||now-value.createdAt>=TTL)return null;
+  if(value.date<STUDIO_OPENING_DATE)return null;
   const time=Date.parse(value.startsAt);
   if(!Number.isFinite(time)||time<now||time>now+30*86400000)return null;
   try{
