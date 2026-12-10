@@ -433,8 +433,11 @@ export default function ClientSettings({
               </TouchableOpacity>
             </>}
             {dialog==='cancellation'&&<>
-              <Text style={s.text}>Para saber os prazos e as condições de cancelamento, fale com o estúdio antes de alterar sua reserva.</Text>
-              <Text style={s.small}>Nossa equipe pode orientar você pelo WhatsApp.</Text>
+              <Text accessibilityRole="header" style={[s.text,{fontWeight:'800'}]}>Como funcionam o cancelamento e o reagendamento?</Text>
+              <Text style={s.text}>Imprevistos acontecem, e tudo bem! Para reagendar ou cancelar, avise com pelo menos 24 horas de antecedência, direto na aba Reservas da sua conta ou pelo WhatsApp. Assim conseguimos oferecer o horário para outra cliente.</Text>
+              <Text style={s.text}>Em caso de cancelamento com menos de 24 horas ou ausência sem aviso, um novo agendamento ou reagendamento só será confirmado mediante o pagamento de um sinal de 50% do valor do serviço.</Text>
+              <Text style={s.text}>Atrasos de até 15 minutos são tolerados. Acima disso, o atendimento pode ser reduzido ou reagendado, conforme a agenda do dia.</Text>
+              <Text style={s.text}>Se acontecer algo urgente, fale com a gente pelo WhatsApp, que buscamos a melhor solução.</Text>
               <TouchableOpacity onPress={()=>openSupport('Olá! Gostaria de consultar a política de cancelamento dos agendamentos.')}
                 style={s.modalButton}><Text style={s.modalButtonText}>Consultar no WhatsApp</Text></TouchableOpacity>
             </>}
