@@ -28,7 +28,7 @@ import BookingWizard from './BookingWizard';
 import {brandColors as colors, homeColors} from './theme/tokens';
 import styles from './appStyles';
 import HomeScreen from './HomeScreen';
-import {futureDates, initialBookableDate, buildCalendar, localDateKey, bookingWindow, STUDIO_OPENING_DATE} from './utils/calendar';
+import {futureDates, initialBookableDate, buildCalendar, localDateKey, bookingWindow, STUDIO_OPENING_DATE, isOpenWeekday} from './utils/calendar';
 import {readBookingIntent,saveBookingIntent,clearBookingIntent,matchBookingSlot,validateBookingIntent} from './utils/bookingIntent';
 
 import { useClientNotifications } from './hooks/useClientNotifications';
@@ -213,11 +213,8 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   useEffect(() => {
     const {first,last}=bookingWindow();
     if(selectedDate<first||selectedDate>last){const next=initialBookableDate();setSelectedDate(next);setCalendarMonth(next.slice(0,7));setSelectedTime(null);return;}
-    if (!openWeekdays || !openWeekdays.size) return;
-    const chosenWeekday = new Date(selectedDate + 'T12:00:00Z').getUTCDay();
-    if (!openWeekdays.has(chosenWeekday)) {
-      const nextDay = futureDates().find(({key}) =>
-        openWeekdays.has(new Date(key + 'T12:00:00Z').getUTCDay()));
+    if (!isOpenWeekday(selectedDate,openWeekdays)) {
+      const nextDay = futureDates().find(({key}) => isOpenWeekday(key,openWeekdays));
       if (nextDay) {
         setSelectedDate(nextDay.key);
         setCalendarMonth(nextDay.key.slice(0, 7));
@@ -243,7 +240,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
     setBookingError('');
     // Do not query booking availability on Home, Profile or Admin.
     setSlotsLoading(false);
-    if (isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate || selectedDate < STUDIO_OPENING_DATE || !futureDates().some(d=>d.key===selectedDate) || servicesLoading || !chosenService) return;
+    if (isAdmin || currentScreen !== 'Booking' || bookingView !== 'new' || !selectedServiceId || !selectedDate || !isOpenWeekday(selectedDate,openWeekdays) || selectedDate < STUDIO_OPENING_DATE || !futureDates().some(d=>d.key===selectedDate) || servicesLoading || !chosenService) return;
     setSlotsLoading(true);
     const controller=new AbortController();
     // Guests use only the bounded public RPC. Debounce rapid date changes.
@@ -265,7 +262,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
       .finally(() => { if (!cancelled) setSlotsLoading(false); });
     },user?0:250);
     return () => { cancelled = true; clearTimeout(timer);controller.abort(); };
-  }, [user?.id, isAdmin, currentScreen, bookingView, selectedServiceId, selectedDate, bookingSuccess, myAppointmentsRefresh,servicesLoading,chosenService?.id,slotRefresh]);
+  }, [user?.id, isAdmin, currentScreen, bookingView, selectedServiceId, selectedDate,openWeekdays, bookingSuccess, myAppointmentsRefresh,servicesLoading,chosenService?.id,slotRefresh]);
 
   // Rebooking and rewards enter the existing wizard, never submit a reservation.
   function startKnownService(serviceId,method='cash') {
