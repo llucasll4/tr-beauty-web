@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
-import { STUDIO_OPENING_DATE } from './utils/calendar';
+import { bookingWindow } from './utils/calendar';
 
 const C = {
   ink:'#30231E', brown:'#402816', mocha:'#7A655B', muted:'#756B65',
@@ -29,7 +29,7 @@ function dateKey(date) {
   const p=Object.fromEntries(dateParts.formatToParts(date).map(x=>[x.type,x.value]));
   return p.year+'-'+p.month+'-'+p.day;
 }
-function firstBookingDate(){const today=dateKey(new Date());return today<STUDIO_OPENING_DATE?STUDIO_OPENING_DATE:today;}
+function firstBookingDate(){return bookingWindow().first;}
 function validDate(value) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
   const d=new Date(value+'T12:00:00Z');
@@ -92,12 +92,7 @@ export default function AdminManualBooking({
   const [done,setDone]=useState(null);
   const [confirmClose,setConfirmClose]=useState(false);
 
-  const today=useMemo(firstBookingDate,[]);
-  const maxDay=useMemo(()=>{
-    const d=new Date(dateKey(new Date())+'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate()+89);
-    return d.toISOString().slice(0,10);
-  },[today]);
+  const {first:today,last:maxDay}=bookingWindow();
   const firstCalendarMonth=today.slice(0,7);
   const lastCalendarMonth=maxDay.slice(0,7);
   const calendarCells=useMemo(
@@ -116,7 +111,7 @@ export default function AdminManualBooking({
     return()=>{active=false;};
   },[visible]);
   useEffect(()=>{
-    if(day>=today&&openWeekdays.has(new Date(day+'T12:00:00Z').getUTCDay()))return;
+    if(day>=today&&day<=maxDay&&openWeekdays.has(new Date(day+'T12:00:00Z').getUTCDay()))return;
     const start=new Date(today+'T12:00:00Z');
     for(let i=0;i<90;i++){
       const candidate=new Date(start.getTime()+i*86400000);
@@ -378,7 +373,7 @@ export default function AdminManualBooking({
                   {dayValid?'Data selecionada: '+dayLabel(day):'Selecione uma data válida'}
                 </Text>
               </View>
-              {!dayValid&&<Text style={s.error}>Escolha uma data válida nos próximos 90 dias.</Text>}
+              {!dayValid&&<Text style={s.error}>Escolha uma data válida nos dois meses disponíveis.</Text>}
               <View style={s.availabilityHeader}>
                 <Text style={s.inputLabel}>Horários disponíveis</Text>
                 <TouchableOpacity accessibilityRole="button" onPress={()=>setSlotRefresh(v=>v+1)}

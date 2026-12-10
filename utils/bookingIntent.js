@@ -1,13 +1,14 @@
 // Necessary local state for a booking requested by the visitor; not analytics.
-import {STUDIO_OPENING_DATE} from './calendar';
+import {bookingWindow} from './calendar';
 const KEY='tr-booking-intent-v1';
 const TTL=30*60*1000;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validateBookingIntent(value,now=Date.now()){
   if(!value||!uuid.test(value.serviceId||'')||!/^\d{4}-\d{2}-\d{2}$/.test(value.date||'')||!Number.isFinite(value.createdAt)||value.createdAt>now||now-value.createdAt>=TTL)return null;
-  if(value.date<STUDIO_OPENING_DATE)return null;
+  const {first,last}=bookingWindow(new Date(now));
+  if(value.date<first||value.date>last)return null;
   const time=Date.parse(value.startsAt);
-  if(!Number.isFinite(time)||time<now||time>now+30*86400000)return null;
+  if(!Number.isFinite(time)||time<now)return null;
   try{
     const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(time)).map(x=>[x.type,x.value]));
     if(value.date!==parts.year+'-'+parts.month+'-'+parts.day)return null;

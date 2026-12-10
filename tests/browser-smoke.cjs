@@ -416,9 +416,10 @@ async function main() {
     });
     await testPage(browser,baseUrl,'public-landing-profile-and-booking',
       {viewport:{width:390,height:844},isMobile:true,hasTouch:true},async page=>{
+        await page.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
         await page.goto(baseUrl);
         await page.locator('.editorial-conversion').getByText('Um cuidado feito para você.',{exact:true}).waitFor({state:'visible'});
-        assert.equal((await page.locator('.editorial-conversion').innerText()).trim().replace(/\s+/g,' '),'Consulte horários disponíveis Um cuidado feito para você.');
+        assert.equal((await page.locator('.editorial-conversion').innerText()).trim().replace(/\s+/g,' '),'Consulte horários disponíveis Um cuidado feito para você. Agendamentos pelo site somente para atendimentos a partir de 01/01/2027.');
         assert.equal(await page.getByRole('heading',{level:1,name:'Nail design em Diadema'}).count(),1);
         assert.equal(await page.locator('script[src]').count(),0,'No Expo bundle on marketing page');
         const portrait=page.locator('.editorial-hero img');
@@ -435,6 +436,7 @@ async function main() {
         await page.getByRole('link',{name:'Abrir meu perfil e aplicativo'}).click();
         await page.getByText('Unhas impecáveis. Um momento só seu.',{exact:true}).waitFor({state:'visible'});
         assert.equal(new URL(page.url()).pathname,'/app');
+        await page.getByText(/Agendamentos pelo site somente para atendimentos a partir de 01\/01\/2027/).waitFor({state:'visible'});
         await page.goto(baseUrl);
         await page.getByRole('link',{name:'Consulte horários disponíveis',exact:true}).click();
         await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).waitFor({state:'visible'});
@@ -797,7 +799,21 @@ async function main() {
         assert.equal(await page.getByRole('button',{name:'Mês anterior',exact:true}).isEnabled(),false);
         await page.getByRole('button',{name:'20:00',exact:true}).waitFor({state:'visible'});
         assert(dates.length>0&&dates.every(date=>date>='2027-01-01'),'No pre-opening date requested');
-        assert.equal(await page.getByRole('button',{name:'Dia 8 de Janeiro de 2027',exact:true}).isEnabled(),false,'30-day horizon preserved');
+        assert.equal(await page.getByRole('button',{name:'Dia 29 de Janeiro de 2027',exact:true}).isEnabled(),true);
+        await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
+        const feb=page.getByRole('button',{name:'Dia 27 de Fevereiro de 2027',exact:true});
+        assert.equal(await feb.isEnabled(),true);
+        await feb.click();
+        await page.waitForFunction(()=>document.body.innerText.includes('Fevereiro de 2027'));
+        await page.getByRole('button',{name:'20:00',exact:true}).waitFor({state:'visible'});
+        assert(dates.includes('2027-02-27'),'February availability requested');
+        assert.equal(await page.getByRole('button',{name:'Próximo mês',exact:true}).isEnabled(),false,'March is not yet open');
+        await page.clock.setFixedTime(new Date('2027-02-01T15:00:00Z'));
+        await page.goto(new URL('/app?agendar=1',baseUrl).href);
+        await page.getByRole('button',{name:'Selecionar Banho de Gel',exact:true}).click();
+        await page.getByRole('button',{name:'Próximo mês',exact:true}).click();
+        assert.equal(await page.getByRole('button',{name:'Dia 31 de Março de 2027',exact:true}).isEnabled(),true);
+        assert.equal(await page.getByRole('button',{name:'Próximo mês',exact:true}).isEnabled(),false,'April not yet open');
       });
     await testPage(browser,baseUrl,'admin-rent-allocation',
       {viewport:{width:390,height:844},testRole:'admin'},async page=>{

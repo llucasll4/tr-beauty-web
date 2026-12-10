@@ -5,13 +5,22 @@ export function localDateKey(date) {
   const parts = Object.fromEntries(brazilDate.formatToParts(date).map(x => [x.type, x.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
-export function futureDates(now = new Date()) {
+// Before opening, show January and February; thereafter the current and next month.
+export function bookingWindow(now = new Date()) {
   const today = localDateKey(now);
-  const base = new Date(`${today}T12:00:00Z`);
-  return Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(base.getTime() + i * 86400000);
-    return { key: d.toISOString().slice(0, 10), label: d.toLocaleDateString('pt-BR', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit' }) };
-  }).filter(date => date.key >= STUDIO_OPENING_DATE);
+  const first = today < STUDIO_OPENING_DATE ? STUDIO_OPENING_DATE : today;
+  const [year, month] = first.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+  return {first,last};
+}
+export function futureDates(now = new Date()) {
+  const {first,last} = bookingWindow(now);
+  const base = new Date(first+'T12:00:00Z');
+  const length = Math.round((Date.parse(last+'T12:00:00Z') - base.getTime()) / 86400000) + 1;
+  return Array.from({length}, (_,i) => {
+    const d = new Date(base.getTime()+i*86400000);
+    return {key:d.toISOString().slice(0,10),label:d.toLocaleDateString('pt-BR',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit'})};
+  });
 }
 export const readableDate = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 

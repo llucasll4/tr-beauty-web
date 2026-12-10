@@ -28,7 +28,7 @@ import BookingWizard from './BookingWizard';
 import {brandColors as colors, homeColors} from './theme/tokens';
 import styles from './appStyles';
 import HomeScreen from './HomeScreen';
-import {futureDates, initialBookableDate, buildCalendar, localDateKey, STUDIO_OPENING_DATE} from './utils/calendar';
+import {futureDates, initialBookableDate, buildCalendar, localDateKey, bookingWindow, STUDIO_OPENING_DATE} from './utils/calendar';
 import {readBookingIntent,saveBookingIntent,clearBookingIntent,matchBookingSlot,validateBookingIntent} from './utils/bookingIntent';
 
 import { useClientNotifications } from './hooks/useClientNotifications';
@@ -211,6 +211,8 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
   const allowedDateKeys = new Set(dates.map(date => date.key));
   const calendarCells = buildCalendar(calendarMonth, allowedDateKeys, openWeekdays);
   useEffect(() => {
+    const {first,last}=bookingWindow();
+    if(selectedDate<first||selectedDate>last){const next=initialBookableDate();setSelectedDate(next);setCalendarMonth(next.slice(0,7));setSelectedTime(null);return;}
     if (!openWeekdays || !openWeekdays.size) return;
     const chosenWeekday = new Date(selectedDate + 'T12:00:00Z').getUTCDay();
     if (!openWeekdays.has(chosenWeekday)) {
@@ -221,7 +223,7 @@ function MainApp({ user, isAdmin, onLogout, onRequestAuth, initialScreen = 'Home
         setCalendarMonth(nextDay.key.slice(0, 7));
       }
     }
-  }, [openWeekdays, selectedDate]);
+  }, [openWeekdays, selectedDate, dates[0]?.key, dates[dates.length-1]?.key]);
   const firstCalendarMonth = (dates[0]?.key||STUDIO_OPENING_DATE).slice(0, 7);
   const lastCalendarMonth = (dates[dates.length - 1]?.key||STUDIO_OPENING_DATE).slice(0, 7);
   const chosenService = activeServices.find(s => s.id === selectedServiceId);

@@ -22,14 +22,20 @@ test('intent expires, validates service and local date, rechecks slot and lead t
  assert.equal(matchBookingSlot(near,[{starts_at:near.startsAt}],near.serviceId,near.date,now),null);
 });
 
-test('opening date is authoritative in Sao Paulo, without extending the 30-day horizon',async()=>{
+test('opening and two-month window follow Sao Paulo calendar',async()=>{
  const {futureDates,buildCalendar,STUDIO_OPENING_DATE}=await calendar;
  const {validateBookingIntent}=await lib;
  const now=new Date('2026-12-09T15:00:00Z');
  const days=futureDates(now);
  assert.equal(days[0].key,'2027-01-01');
- assert.equal(days.at(-1).key,'2027-01-07');
- assert.equal(futureDates(new Date('2026-11-01T12:00:00Z')).length,0);
+ assert.equal(days.at(-1).key,'2027-02-28');
+ assert.equal(days.length,59);
+ assert.equal(futureDates(new Date('2027-01-31T15:00:00Z')).at(-1).key,'2027-02-28');
+ assert.equal(futureDates(new Date('2027-02-01T02:59:59Z')).at(-1).key,'2027-02-28');
+ assert.equal(futureDates(new Date('2027-02-01T03:00:00Z'))[0].key,'2027-02-01');
+ assert.equal(futureDates(new Date('2027-02-01T03:00:00Z')).at(-1).key,'2027-03-31');
+ assert.equal(futureDates(new Date('2027-12-31T12:00:00Z')).at(-1).key,'2028-01-31');
+ assert.equal(futureDates(new Date('2028-01-31T12:00:00Z')).at(-1).key,'2028-02-29');
  const cells=buildCalendar('2026-12',new Set(['2026-12-31']));
  assert.equal(cells.find(c=>c?.key==='2026-12-31').enabled,false);
  assert.equal(buildCalendar('2027-01',new Set([STUDIO_OPENING_DATE])).find(c=>c?.key===STUDIO_OPENING_DATE).enabled,true);
@@ -37,4 +43,6 @@ test('opening date is authoritative in Sao Paulo, without extending the 30-day h
  const intent={serviceId:'00000000-0000-4000-8000-000000000001',date:'2026-12-31',startsAt:'2027-01-01T02:59:59Z',createdAt:now.getTime()};
  assert.equal(validateBookingIntent(intent,now.getTime()),null);
  assert.ok(validateBookingIntent({...intent,date:'2027-01-01',startsAt:'2027-01-01T03:00:00Z'},now.getTime()));
+ assert.ok(validateBookingIntent({...intent,date:'2027-02-28',startsAt:'2027-02-28T20:00:00Z'},now.getTime()));
+ assert.equal(validateBookingIntent({...intent,date:'2027-03-01',startsAt:'2027-03-01T03:00:00Z'},now.getTime()),null);
 });
