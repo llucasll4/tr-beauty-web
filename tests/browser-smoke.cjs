@@ -659,6 +659,8 @@ async function main() {
         await faq.getByRole('heading',{name:'Dúvidas frequentes'}).waitFor({state:'visible'});
         await faq.getByText('Preciso criar uma conta para consultar horários?',{exact:true}).click();
         await faq.getByText(/Você pode escolher um serviço e consultar a disponibilidade/).waitFor({state:'visible'});
+        await faq.getByText("Como funcionam o cancelamento e o reagendamento?",{exact:true}).click();
+        for(const paragraph of ["Imprevistos acontecem, e tudo bem! Para reagendar ou cancelar, avise com pelo menos 24 horas de antecedência, direto na aba Reservas da sua conta ou pelo WhatsApp. Assim conseguimos oferecer o horário para outra cliente.","Em caso de cancelamento com menos de 24 horas ou ausência sem aviso, um novo agendamento ou reagendamento só será confirmado mediante o pagamento de um sinal de 50% do valor do serviço.","Atrasos de até 15 minutos são tolerados. Acima disso, o atendimento pode ser reduzido ou reagendado, conforme a agenda do dia.","Se acontecer algo urgente, fale com a gente pelo WhatsApp, que buscamos a melhor solução."])await faq.getByText(paragraph,{exact:true}).waitFor({state:'visible'});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
         await page.locator('#contato').getByRole('link',{name:'Aviso de Privacidade',exact:true}).click();
         await page.getByRole('heading',{name:'Aviso de Privacidade',exact:true}).waitFor({state:'visible'});
