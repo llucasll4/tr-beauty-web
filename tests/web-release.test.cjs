@@ -66,14 +66,20 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/RESUME_DELAY=2500/);
     assert.match(landing,/id="nossos-servicos"/);
     assert.match(landing,/id="nossa-profissional"/);
-    assert.doesNotMatch(landing,/id="avaliacoes"|Cada atendimento tem uma história/);
+    assert.match(landing,/id="avaliacoes"/);
+    assert.match(landing,/<a href="#avaliacoes">Avaliações<\/a>/);
+    assert.doesNotMatch(landing,/Cada atendimento tem uma história/);
+    assert.equal((landing.match(/<article class="review-entry">/g)||[]).length,4);
+    for(const name of ['Karine','Giovanna','Beatriz','Karina'])assert(landing.includes('<p class="review-author">'+name+'</p>'));
+    assert.equal((landing.match(/<p class="review-source">Google<\/p>/g)||[]).length,4);
+    assert.equal((landing.match(/aria-label="5 de 5 estrelas">★★★★★/g)||[]).length,4);
     assert.match(landing,/id="duvidas"/);
     assert.match(landing,/href="\/privacidade\.html">Aviso de Privacidade/);
     const privacy=fs.readFileSync(path.join(tmp,'dist','privacidade.html'),'utf8');
     assert.match(privacy,/<h1>Aviso de Privacidade<\/h1>/);
     assert.match(privacy,/Análise opcional de navegação/);
     assert.match(privacy,/Fotografias e portfólio/);
-    assert.doesNotMatch(landing,/<article class="review-entry"|aggregateRating|reviewCount/);
+    assert.doesNotMatch(landing,/aggregateRating|reviewCount|Karine Ramos|Beatriz Esthefany|Karina Melo|Giovanna Gi/);
     assert.match(landing,/rest\/v1\/studio_testimonials/);
     assert.doesNotMatch(landing,/rest\/v1\/appointment_reviews|rest\/v1\/review_publication_requests/);
     assert(landing.indexOf('id="nossos-servicos"')<landing.indexOf('id="nossa-profissional"'));
@@ -164,7 +170,8 @@ test('release generates index metadata, install manifest and valid PNG dimension
 
 test('public reviews render only explicitly approved real-content entries and escape text',()=>{
   const {renderPublicReviews}=require('../scripts/public-landing.cjs');
-  assert.match(renderPublicReviews(),/Em breve, este espaço/);
+  assert.match(renderPublicReviews([]),/Em breve, este espaço/);
+  assert.equal((renderPublicReviews().match(/<article class="review-entry">/g)||[]).length,4);
   const fixture=[{published:true,name:'TESTE <nome>',quote:'TESTE <script>alert(1)</script>',rating:4,source:'TESTE fonte'},{published:false,name:'private fixture',quote:'private fixture',rating:5},{published:true,name:'invalid fixture',quote:'invalid fixture',rating:6}];
   const html=renderPublicReviews(fixture);
   assert.equal((html.match(/<article class="review-entry">/g)||[]).length,1);
