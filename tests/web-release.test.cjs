@@ -28,7 +28,7 @@ test('release generates index metadata, install manifest and valid PNG dimension
     assert.match(landing,/<img src="\/studio\/thalita-banner-1600\.webp" width="1600" height="750"/);
     assert.match(landing,/<div class="editorial-stage"><header class="editorial-header">/);
     assert.match(landing,/<a class="editorial-cta" href="\/app\?agendar=1">Consulte horários disponíveis<\/a>/);
-    assert.match(landing,/<div class="editorial-conversion"><a class="editorial-cta" href="\/app\?agendar=1">Consulte horários disponíveis<\/a><p class="editorial-no-account">Um cuidado feito para você\.<\/p><\/div>/);
+    assert.match(landing,/<div class="editorial-conversion"><a class="editorial-cta" href="\/app\?agendar=1">Consulte horários disponíveis<\/a><p class="editorial-no-account">Um cuidado feito para você\.<\/p><p class="opening-notice" id="opening-notice">Agendamentos pelo site somente para atendimentos a partir de 01\/01\/2027\.<\/p><\/div>/);
     assert.match(landing,/href="#endereco">Endereço/);
     assert.match(landing,/href="#experiencia">O Studio/);
     assert.match(landing,/href="#nossa-profissional">Especialista/);
