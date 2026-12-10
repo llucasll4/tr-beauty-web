@@ -124,8 +124,8 @@ jobs:
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f tests/db/fixture.sql
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f tests/db/generated-functions.sql
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f tests/db/install-triggers.sql
-          psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f supabase/migrations/20261202233634_client_booking_45_min_lead.sql
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f tests/db/phase3-finance-setup.sql
+          psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f supabase/migrations/20261202233634_client_booking_45_min_lead.sql
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f supabase/migrations/20261204145659_public_booking_availability.sql
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f supabase/migrations/20261112131729_phase3_financial_receipts.sql
           psql -d tr_opening_tests -v ON_ERROR_STOP=1 -f tests/db/phase4-reschedule-setup.sql
