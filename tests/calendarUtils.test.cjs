@@ -26,19 +26,19 @@ test('Month navigation crosses year boundaries with stable ISO month keys',async
 
 test('Calendar grid begins Monday, includes blank cells and disables closed days',async()=>{
   const {buildCalendar}=await calendar;
-  const cells=buildCalendar('2026-11',new Set(['2026-11-01','2026-11-03','2026-11-04']),
+  const cells=buildCalendar('2037-11',new Set(['2037-11-01','2037-11-03','2037-11-04']),
     new Set([2,3,4,5,6]));
   assert.equal(cells.length%7,0);
-  assert.equal(cells[0],null); // 1 Nov 2026 is Sunday, week starts Monday.
-  assert.equal(cells[6].key,'2026-11-01');
+  assert.equal(cells[0],null); // 1 Nov 2037 is Sunday, week starts Monday.
+  assert.equal(cells[6].key,'2037-11-01');
   assert.equal(cells[6].enabled,false); // Sunday is closed.
-  assert.equal(cells.find(x=>x?.key==='2026-11-03').enabled,true);
-  assert.equal(cells.find(x=>x?.key==='2026-11-02').enabled,false);
+  assert.equal(cells.find(x=>x?.key==='2037-11-03').enabled,true);
+  assert.equal(cells.find(x=>x?.key==='2037-11-02').enabled,false);
 });
 
 test('Calendar disables dates outside known bookable set',async()=>{
   const {buildCalendar}=await calendar;
-  const cells=buildCalendar('2026-11',new Set(['2026-11-10']));
+  const cells=buildCalendar('2037-11',new Set(['2037-11-10']));
   assert.equal(cells.filter(x=>x?.enabled).length,1);
 });
 
