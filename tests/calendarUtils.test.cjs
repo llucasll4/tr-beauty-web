@@ -66,3 +66,14 @@ test('Original TR Beauty Concept palette remains pixel-exact',async()=>{
   assert.equal(homeColors.brown,'#402816');
   assert.equal(palette.warmNude,'#EBE3D9');
 });
+
+test('Guest calendar disables Sundays and Mondays without fetching business hours',async()=>{
+ const {buildCalendar,futureDates,isOpenWeekday}=await calendar;
+ const keys=new Set(futureDates(new Date('2026-12-09T15:00:00Z')).map(d=>d.key));
+ const cells=buildCalendar('2027-01',keys);
+ for(const key of ['2027-01-03','2027-01-04','2027-01-10','2027-01-11']){
+  const c=cells.find(x=>x?.key===key);assert.equal(c.enabled,false);assert.equal(c.closed,true);assert.equal(isOpenWeekday(key),false);
+ }
+ for(const key of ['2027-01-01','2027-01-02','2027-01-05'])assert.equal(cells.find(x=>x?.key===key).enabled,true);
+ assert.equal(buildCalendar('2027-01',keys,new Set([3,4,5,6])).find(x=>x?.key==='2027-01-05').enabled,false);
+});
